@@ -80,17 +80,25 @@ export interface DataAdapter {
   getState(): Promise<LifecareState>;
 }
 
-class PrismaAdapter implements DataAdapter {
+type ModelAccessor = {
+  all: () => Promise<unknown[]>;
+  create: (values: Record<string, unknown>) => Promise<unknown>;
+  where: (filter: Record<string, unknown>) => {
+    updateFirst: (values: Record<string, unknown>) => Promise<unknown>;
+  };
+};
+
+export class PrismaAdapter implements DataAdapter {
   readonly mode = "postgres" as const;
 
-  private model(table: TableName) {
+  private model(table: TableName): ModelAccessor {
     // Dynamic dispatch over the Prisma 8 generated contract models.
-    return (db.orm.public as unknown as Record<string, Record<string, (...args: unknown[]) => unknown>>)[table];
+    return (db.orm.public as unknown as Record<string, ModelAccessor>)[table];
   }
 
   async all<K extends TableName>(table: K): Promise<LifecareState[K]> {
     const rows = await this.model(table).all();
-    return (rows as unknown[]).map((r) => normalizeRow(r)) as LifecareState[K];
+    return rows.map((r) => normalizeRow(r)) as LifecareState[K];
   }
 
   async insert<K extends TableName>(

@@ -7,7 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "contract:emit": "prisma contract emit"
+    "contract:emit": "prisma contract emit",
+    "db:init": "prisma db init --yes",
+    "db:update": "prisma db update --yes",
+    "db:verify": "prisma db verify",
+    "db:seed": "tsx scripts/seed.ts",
+    "skills:sync": "prisma skills sync"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.1",

@@ -32,7 +32,7 @@ export function ActivityFeed({ limit = 12 }: { limit?: number }) {
     >
       <div className="space-y-3">
         {events.map((event) => {
-          const module = DOMAINS.flatMap((d) => d.modules).find(
+          const moduleDef = DOMAINS.flatMap((d) => d.modules).find(
             (m) => m.slug === event.module,
           );
           return (
@@ -53,7 +53,7 @@ export function ActivityFeed({ limit = 12 }: { limit?: number }) {
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                   <Badge value={event.domain.replace("-", " ")} tone="slate" />
                   <span className="font-medium text-slate-600">
-                    {module?.name ?? event.module}
+                    {moduleDef?.name ?? event.module}
                   </span>
                   <span>·</span>
                   <span>{event.actor}</span>

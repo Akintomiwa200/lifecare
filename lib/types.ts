@@ -7,7 +7,8 @@ export type BaseRow = {
   orgId: string;
 };
 
-export type Organization = BaseRow & {
+export type Organization = {
+  id: string;
   code: string;
   name: string;
   type: string;

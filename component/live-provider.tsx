@@ -13,13 +13,17 @@ import type { ActionInput } from "@/service";
 import type { ActionResult, RealtimeEvent, Snapshot } from "@/lib/types";
 import type { RealtimeMessage } from "@/lib/event-bus";
 
-type ConnectionStatus = "connecting" | "live" | "reconnecting" | "offline";
+export type ConnectionStatus = "connecting" | "live" | "reconnecting" | "offline";
+export type Toast = { ok: boolean; message: string };
 
 type LifecareContextValue = {
   snapshot: Snapshot;
   status: ConnectionStatus;
   lastEvent: RealtimeEvent | null;
   busy: boolean;
+  toast: Toast | null;
+  showToast: (toast: Toast) => void;
+  clearToast: () => void;
   runAction: (payload: ActionInput) => Promise<ActionResult>;
   refresh: () => Promise<void>;
 };
@@ -37,7 +41,11 @@ export function LiveProvider({
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [lastEvent, setLastEvent] = useState<RealtimeEvent | null>(null);
   const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((next: Toast) => setToast(next), []);
+  const clearToast = useCallback(() => setToast(null), []);
 
   const refresh = useCallback(async () => {
     try {
@@ -108,7 +116,17 @@ export function LiveProvider({
 
   return (
     <LifecareContext.Provider
-      value={{ snapshot, status, lastEvent, busy, runAction, refresh }}
+      value={{
+        snapshot,
+        status,
+        lastEvent,
+        busy,
+        toast,
+        showToast,
+        clearToast,
+        runAction,
+        refresh,
+      }}
     >
       {children}
     </LifecareContext.Provider>

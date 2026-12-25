@@ -13,13 +13,8 @@ import {
 } from "./charts";
 import { ActionForms } from "./action-forms";
 import { Badge, DataTable, Panel } from "./ui";
-import type { Toast } from "./dashboard-shell";
 
-export function ExecutiveDashboard({
-  onToast,
-}: {
-  onToast: (toast: Toast | null) => void;
-}) {
+export function ExecutiveDashboard() {
   const { snapshot } = useLifecare();
   const { state, kpis } = snapshot;
 
@@ -169,7 +164,7 @@ export function ExecutiveDashboard({
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <div className="xl:col-span-2">
-          <ActionForms onToast={onToast} />
+          <ActionForms />
         </div>
         <Panel
           title="Module Directory"

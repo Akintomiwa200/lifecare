@@ -60,7 +60,6 @@ class RealtimeBus {
     this.starting = true;
     const client = new Client({
       connectionString: process.env.DATABASE_URL,
-      max: 5,
     });
     try {
       await client.connect();
@@ -98,7 +97,6 @@ class RealtimeBus {
       if (!this.publisherClient) {
         this.publisherClient = new Client({
           connectionString: process.env.DATABASE_URL,
-          max: 5,
         });
         await this.publisherClient.connect();
         this.publisherClient.on("error", () => {

@@ -75,19 +75,9 @@ const ICONS: Record<string, ReactNode> = {
   Warehouse: <Warehouse size={16} />,
 };
 
-export type Toast = { ok: boolean; message: string };
-
-export function DashboardShell({
-  children,
-  onToast,
-  toast,
-}: {
-  children: ReactNode;
-  onToast: (toast: Toast | null) => void;
-  toast: Toast | null;
-}) {
+export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { snapshot, status, lastEvent } = useLifecare();
+  const { snapshot, status, lastEvent, toast, clearToast } = useLifecare();
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [mobileNav, setMobileNav] = useState(false);
   const [clock, setClock] = useState<string | null>(null);
@@ -101,9 +91,9 @@ export function DashboardShell({
 
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => onToast(null), 6000);
+    const timer = setTimeout(() => clearToast(), 6000);
     return () => clearTimeout(timer);
-  }, [toast, onToast]);
+  }, [toast, clearToast]);
 
   const currentModule = MODULES.find(
     (m) => pathname === `/modules/${m.domain}/${m.slug}`,
@@ -308,7 +298,7 @@ export function DashboardShell({
         >
           {toast.ok ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
           <span>{toast.message}</span>
-          <button type="button" onClick={() => onToast(null)} className="ml-2 opacity-70 hover:opacity-100">
+          <button type="button" onClick={clearToast} className="ml-2 opacity-70 hover:opacity-100">
             <X size={14} />
           </button>
         </div>

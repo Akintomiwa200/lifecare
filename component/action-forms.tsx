@@ -2,24 +2,21 @@
 
 import { useState, type FormEvent } from "react";
 import { useLifecare } from "./live-provider";
-import type { Toast } from "./dashboard-shell";
 import { Field, PrimaryButton, inputClass } from "./ui";
 import type { ActionInput } from "@/service";
 
 const selectClass = inputClass;
 
 export function ActionForms({
-  onToast,
   presets,
   title = "Operational Actions",
   subtitle = "Every submission persists through the service layer and broadcasts to all connected clients.",
 }: {
-  onToast: (toast: Toast) => void;
   presets?: readonly string[];
   title?: string;
   subtitle?: string;
 }) {
-  const { snapshot, runAction, busy } = useLifecare();
+  const { snapshot, runAction, busy, showToast } = useLifecare();
   const { state } = snapshot;
   const [form, setForm] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -46,7 +43,7 @@ export function ActionForms({
   async function submit(event: FormEvent, type: ActionInput["type"]) {
     event.preventDefault();
     const result = await runAction({ ...values, type } as ActionInput);
-    onToast({ ok: result.ok, message: result.ok ? `✓ ${result.message}` : result.message });
+    showToast({ ok: result.ok, message: result.ok ? `✓ ${result.message}` : result.message });
     if (result.ok) setValues({});
   }
 
@@ -220,15 +217,18 @@ export function ActionForms({
                     <Field key={field.key} label={field.label}>
                       {field.type === "select" ? (
                         <select
-                          value={values[field.key] ?? field.options?.[0]?.value ?? ""}
+                          value={values[field.key] ?? toOption(field.options?.[0]).value}
                           onChange={(e) => set(field.key, e.target.value)}
                           className={selectClass}
                         >
-                          {field.options?.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
+                          {(field.options ?? []).map((opt) => {
+                            const option = typeof opt === "string" ? { value: opt, label: opt } : opt;
+                            return (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            );
+                          })}
                         </select>
                       ) : (
                         <input
@@ -257,6 +257,12 @@ export function ActionForms({
 }
 
 type FieldOption = { value: string; label: string };
+
+function toOption(opt: string | FieldOption | undefined): FieldOption {
+  if (!opt) return { value: "", label: "" };
+  return typeof opt === "string" ? { value: opt, label: opt } : opt;
+}
+
 type ReactField = {
   key: string;
   label: string;

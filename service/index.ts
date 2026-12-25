@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { adapter, getOrganization } from "@/lib/adapter";
-import { emitRealtimeEvent, makeEvent } from "@/lib/event-bus";
+import { emitRealtimeEvent } from "@/lib/event-bus";
 import { getModule } from "@/lib/domains";
 import type { ActionResult, ActionType, RealtimeEvent, Snapshot } from "@/lib/types";
 import {
@@ -150,8 +150,17 @@ export async function getSnapshot(): Promise<Snapshot> {
 }
 
 async function recordEvent(event: RealtimeEvent): Promise<RealtimeEvent> {
-  const { id: _unused, ...rest } = event;
-  const saved = await adapter.insert("RealtimeEvent", rest);
+  const saved = await adapter.insert("RealtimeEvent", {
+    orgId: event.orgId,
+    domain: event.domain,
+    module: event.module,
+    action: event.action,
+    entityType: event.entityType,
+    entityId: event.entityId,
+    summary: event.summary,
+    actor: event.actor,
+    createdAt: event.createdAt,
+  });
   emitRealtimeEvent(saved);
   return saved;
 }
