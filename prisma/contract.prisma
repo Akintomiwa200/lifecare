@@ -1,0 +1,278 @@
+// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+// Multi-tenant organization: a hospital, clinic, or healthcare group.
+model Organization {
+  id          String    @id @onCreate(cuid(2))
+  code        String    @unique
+  name        String
+  type        String
+  status      String    @default("ACTIVE")
+  city        String?
+  createdAt   DateTime  @default(now())
+}
+
+model Department {
+  id          String    @id @onCreate(cuid(2))
+  orgId       String
+  code        String
+  name        String
+  domain      String
+  head        String?
+  status      String    @default("ACTIVE")
+  @@unique([orgId, code])
+  @@index([orgId])
+}
+
+model StaffUser {
+  id          String    @id @onCreate(cuid(2))
+  orgId       String
+  email       String    @unique
+  name        String
+  role        String
+  department  String?
+  status      String    @default("ACTIVE")
+  lastSeenAt  DateTime?
+  @@index([orgId])
+}
+
+// ── Patient Administration ───────────────────────────────────────────────────
+model Patient {
+  id                String    @id @onCreate(cuid(2))
+  orgId             String
+  mrn               String
+  firstName         String
+  lastName          String
+  dateOfBirth       DateTime?
+  gender            String
+  phone             String
+  email             String?
+  bloodGroup        String?
+  insuranceProvider String?
+  status            String    @default("ACTIVE")
+  createdAt         DateTime  @default(now())
+  @@unique([orgId, mrn])
+  @@index([orgId])
+}
+
+model Visit {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  patientId       String
+  visitNumber     String
+  visitType       String
+  department      String
+  status          String    @default("REGISTERED")
+  triageLevel     String?
+  chiefComplaint  String?
+  assignedTo      String?
+  arrivedAt       DateTime  @default(now())
+  dischargedAt    DateTime?
+  @@unique([orgId, visitNumber])
+  @@index([orgId, status])
+}
+
+model Bed {
+  id          String    @id @onCreate(cuid(2))
+  orgId       String
+  ward        String
+  room        String
+  bedNumber   String
+  status      String    @default("AVAILABLE")
+  patientId   String?
+  visitId     String?
+  updatedAt   DateTime  @default(now())
+  @@unique([orgId, ward, room, bedNumber])
+  @@index([orgId, status])
+}
+
+model Appointment {
+  id            String    @id @onCreate(cuid(2))
+  orgId         String
+  patientId     String?
+  patientName   String
+  phone         String
+  department    String
+  channel       String    @default("ONLINE")
+  status        String    @default("BOOKED")
+  scheduledAt   DateTime
+  notes         String?
+  createdAt     DateTime  @default(now())
+  @@index([orgId, scheduledAt])
+}
+
+model CrmLead {
+  id          String    @id @onCreate(cuid(2))
+  orgId       String
+  name        String
+  phone       String
+  source      String
+  stage       String    @default("NEW")
+  owner       String?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  @@index([orgId, stage])
+}
+
+// ── Clinical Domain (EMR & Care Delivery) ────────────────────────────────────
+model ClinicalRecord {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  patientId       String
+  visitId         String
+  author          String
+  recordType      String
+  diagnosis       String
+  treatmentPlan   String?
+  vitals          String?
+  recordedAt      DateTime  @default(now())
+  @@index([orgId, patientId])
+}
+
+model ClinicalOrder {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  patientId       String
+  visitId         String
+  orderType       String
+  name            String
+  priority        String    @default("ROUTINE")
+  status          String    @default("ORDERED")
+  orderedBy       String
+  result          String?
+  createdAt       DateTime  @default(now())
+  @@index([orgId, status])
+}
+
+// ── Catalogue, Pharmacy & Warehouse ──────────────────────────────────────────
+model InventoryItem {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  sku             String
+  name            String
+  category        String
+  unit            String    @default("unit")
+  quantity        Int       @default(0)
+  reorderLevel    Int       @default(10)
+  unitCostCents   Int       @default(0)
+  location        String
+  expiryDate      DateTime?
+  status          String    @default("ACTIVE")
+  @@unique([orgId, sku])
+  @@index([orgId, category])
+}
+
+// ── Commercial ───────────────────────────────────────────────────────────────
+model Tariff {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  code            String
+  name            String
+  category        String
+  priceCents      Int
+  status          String    @default("ACTIVE")
+  @@unique([orgId, code])
+}
+
+model Invoice {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  invoiceNumber   String
+  patientId       String
+  visitId         String?
+  status          String    @default("ISSUED")
+  totalCents      Int       @default(0)
+  paidCents       Int       @default(0)
+  payer           String    @default("SELF")
+  issuedAt        DateTime  @default(now())
+  @@unique([orgId, invoiceNumber])
+  @@index([orgId, status])
+}
+
+model InvoiceLine {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  invoiceId       String
+  description     String
+  quantity        Int       @default(1)
+  unitPriceCents  Int
+  totalCents      Int
+  @@index([invoiceId])
+}
+
+model Claim {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  invoiceId       String
+  claimNumber     String
+  insurer         String
+  amountCents     Int
+  status          String    @default("SUBMITTED")
+  submittedAt     DateTime  @default(now())
+  @@unique([orgId, claimNumber])
+  @@index([orgId, status])
+}
+
+model Supplier {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  name            String
+  contact         String
+  email           String?
+  phone           String?
+  status          String    @default("ACTIVE")
+  @@index([orgId])
+}
+
+model PurchaseOrder {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  supplierId      String
+  poNumber        String
+  status          String    @default("DRAFT")
+  totalCents      Int       @default(0)
+  orderedAt       DateTime  @default(now())
+  @@unique([orgId, poNumber])
+  @@index([orgId, status])
+}
+
+// ── IT Core ───────────────────────────────────────────────────────────────────
+model Integration {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  name            String
+  type            String
+  endpoint        String?
+  status          String    @default("CONNECTED")
+  lastSyncAt      DateTime?
+  @@unique([orgId, type, name])
+}
+
+model ConfigSetting {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  key             String
+  value           String
+  category        String    @default("GENERAL")
+  updatedAt       DateTime  @default(now())
+  @@unique([orgId, key])
+}
+
+// ── Real-time event log & audit trail ────────────────────────────────────────
+model RealtimeEvent {
+  id              String    @id @onCreate(cuid(2))
+  orgId           String
+  domain          String
+  module          String
+  action          String
+  entityType      String
+  entityId        String?
+  summary         String
+  actor           String    @default("system")
+  createdAt       DateTime  @default(now())
+  @@index([orgId, createdAt])
+}
