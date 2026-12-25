@@ -1,5 +1,5 @@
-import type { Kpi, LifecareState, Snapshot } from "@/lib/types";
-import { formatCompactMoney } from "@/lib/format";
+import type { Kpi, LifecareState, Snapshot } from "@/lib/domain/types";
+import { formatCompactMoney } from "@/lib/utils/format";
 
 export function computeMetrics(state: LifecareState) {
   const activeVisits = state.Visit.filter((v) => v.status !== "DISCHARGED");

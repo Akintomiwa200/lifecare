@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { ArrowUpRight, Radio } from "lucide-react";
-import { DOMAINS, MODULES } from "@/lib/domains";
-import { formatMoney } from "@/lib/format";
+import { DOMAINS, MODULES } from "@/lib/domain/domains";
+import { formatMoney } from "@/lib/utils/format";
 import { useLifecare } from "../shared/live-provider";
 import { ActivityFeed, DomainHealth } from "./activity-feed";
 import {

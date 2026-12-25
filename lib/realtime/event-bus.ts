@@ -1,6 +1,6 @@
 import { Client } from "pg";
-import type { DomainId } from "./domains";
-import type { RealtimeEvent } from "./types";
+import type { DomainId } from "../domain/domains";
+import type { RealtimeEvent } from "../domain/types";
 
 export const REALTIME_CHANNEL = "lifecare_events";
 
@@ -18,6 +18,8 @@ class RealtimeBus {
   private starting = false;
   private seen = new Set<string>();
   private connectionMode: "postgres" | "demo" = "demo";
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryDelay = 1_000;
 
   get mode() {
     return this.connectionMode;
@@ -66,6 +68,8 @@ class RealtimeBus {
       await client.query(`LISTEN ${REALTIME_CHANNEL}`);
       this.connectionMode = "postgres";
       this.listenerClient = client;
+      this.retryDelay = 1_000;
+      this.broadcast({ type: "hello", mode: "postgres", at: new Date().toISOString() }, "postgres");
       client.on("notification", (msg) => {
         if (msg.channel !== REALTIME_CHANNEL || !msg.payload) return;
         try {
@@ -76,19 +80,37 @@ class RealtimeBus {
         }
       });
       client.on("error", () => {
-        this.listenerClient = null;
-        this.connectionMode = "demo";
+        this.listenerDisconnected(client);
       });
       client.on("end", () => {
-        this.listenerClient = null;
-        this.connectionMode = "demo";
+        this.listenerDisconnected(client);
       });
     } catch {
       await client.end().catch(() => undefined);
       this.connectionMode = "demo";
+      this.scheduleListenerRetry();
     } finally {
       this.starting = false;
     }
+  }
+
+  private listenerDisconnected(client: Client) {
+    if (this.listenerClient !== client) return;
+    this.listenerClient = null;
+    this.connectionMode = "demo";
+    void client.end().catch(() => undefined);
+    this.scheduleListenerRetry();
+  }
+
+  private scheduleListenerRetry() {
+    if (!process.env.DATABASE_URL || this.listeners.size === 0 || this.retryTimer) return;
+    const delay = this.retryDelay;
+    this.retryDelay = Math.min(this.retryDelay * 2, 30_000);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      void this.ensurePostgresListener();
+    }, delay);
+    this.retryTimer.unref?.();
   }
 
   private async publishToPostgres(event: RealtimeEvent) {

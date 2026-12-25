@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCompactMoney } from "@/lib/format";
+import { formatCompactMoney } from "@/lib/utils/format";
 import { useLifecare } from "../shared/live-provider";
 import { Panel } from "../ui";
 

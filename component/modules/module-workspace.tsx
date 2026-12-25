@@ -3,10 +3,10 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { DOMAINS, type ModuleDefinition } from "@/lib/domains";
-import { formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/format";
+import { DOMAINS, type ModuleDefinition } from "@/lib/domain/domains";
+import { formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/utils/format";
 import type { ActionInput } from "@/service";
-import type { TableName } from "@/lib/types";
+import type { TableName } from "@/lib/domain/types";
 import { useLifecare } from "../shared/live-provider";
 import { ActionForms } from "../dashboard/action-forms";
 import { ActivityFeed } from "../dashboard/activity-feed";

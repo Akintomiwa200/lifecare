@@ -1,6 +1,8 @@
 import { connection } from "next/server";
-import { realtimeBus, type RealtimeMessage } from "@/lib/event-bus";
-import { adapter } from "@/lib/adapter";
+import { realtimeBus, type RealtimeMessage } from "@/lib/realtime/event-bus";
+import { adapter } from "@/lib/data/adapter";
+
+export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   await connection();

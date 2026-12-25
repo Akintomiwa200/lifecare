@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { DashboardShell } from "../dashboard/dashboard-shell";
 import { LiveProvider } from "./live-provider";
-import type { Snapshot } from "@/lib/types";
+import type { Snapshot } from "@/lib/domain/types";
 
 export function AppShell({
   initialSnapshot,

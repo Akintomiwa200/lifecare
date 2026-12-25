@@ -39,8 +39,8 @@ import {
   CheckCircle2,
   AlertCircle,
 } from "lucide-react";
-import { DOMAINS, MODULES } from "@/lib/domains";
-import { formatClock } from "@/lib/format";
+import { DOMAINS, MODULES } from "@/lib/domain/domains";
+import { formatClock } from "@/lib/utils/format";
 import { useLifecare } from "../shared/live-provider";
 
 const ICONS: Record<string, ReactNode> = {

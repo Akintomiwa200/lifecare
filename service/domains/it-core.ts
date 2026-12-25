@@ -1,6 +1,6 @@
-import { adapter, getOrganization } from "@/lib/adapter";
-import { makeEvent } from "@/lib/event-bus";
-import type { Integration, RealtimeEvent } from "@/lib/types";
+import { adapter, getOrganization } from "@/lib/data/adapter";
+import { makeEvent } from "@/lib/realtime/event-bus";
+import type { Integration, RealtimeEvent } from "@/lib/domain/types";
 
 export async function updateSetting(
   key: string,

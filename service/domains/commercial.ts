@@ -1,7 +1,7 @@
-import { adapter, getOrganization } from "@/lib/adapter";
-import { makeEvent } from "@/lib/event-bus";
-import { formatMoney } from "@/lib/format";
-import type { Claim, Invoice, InvoiceLine, PurchaseOrder, RealtimeEvent } from "@/lib/types";
+import { adapter, getOrganization } from "@/lib/data/adapter";
+import { makeEvent } from "@/lib/realtime/event-bus";
+import { formatMoney } from "@/lib/utils/format";
+import type { Claim, Invoice, InvoiceLine, PurchaseOrder, RealtimeEvent } from "@/lib/domain/types";
 
 export async function createInvoice(input: {
   patientId: string;

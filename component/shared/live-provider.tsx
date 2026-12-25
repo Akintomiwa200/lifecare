@@ -10,8 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import type { ActionInput } from "@/service";
-import type { ActionResult, RealtimeEvent, Snapshot } from "@/lib/types";
-import type { RealtimeMessage } from "@/lib/event-bus";
+import type { ActionResult, RealtimeEvent, Snapshot } from "@/lib/domain/types";
+import type { RealtimeMessage } from "@/lib/realtime/event-bus";
 
 export type ConnectionStatus = "connecting" | "live" | "reconnecting" | "offline";
 export type Toast = { ok: boolean; message: string };
@@ -61,7 +61,10 @@ export function LiveProvider({
   useEffect(() => {
     const source = new EventSource("/api/realtime/stream");
 
-    source.onopen = () => setStatus("live");
+    source.onopen = () => {
+      setStatus("live");
+      void refresh();
+    };
     source.onmessage = (message) => {
       let parsed: RealtimeMessage;
       try {
@@ -71,6 +74,7 @@ export function LiveProvider({
       }
       if (parsed.type === "hello") {
         setStatus("live");
+        void refresh();
         return;
       }
       if (parsed.type === "heartbeat") return;

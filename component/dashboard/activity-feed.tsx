@@ -1,11 +1,11 @@
 "use client";
 
 import { Activity } from "lucide-react";
-import { DOMAINS } from "@/lib/domains";
-import { formatDateTime } from "@/lib/format";
+import { DOMAINS } from "@/lib/domain/domains";
+import { formatDateTime } from "@/lib/utils/format";
 import { useLifecare } from "../shared/live-provider";
 import { Badge, Panel } from "../ui";
-import type { DomainId } from "@/lib/domains";
+import type { DomainId } from "@/lib/domain/domains";
 
 const domainColor: Record<string, string> = {
   patient: "#0d9488",

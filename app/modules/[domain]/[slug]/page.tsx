@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AppShell } from "@/component/shared/app-shell";
 import { ModuleWorkspace } from "@/component/modules/module-workspace";
-import { getModule } from "@/lib/domains";
+import { getModule } from "@/lib/domain/domains";
 import { getSnapshot } from "@/service";
 
 export const instant = false;

@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/prisma/db";
 import { buildSeedState, DEFAULT_ORG } from "./seed-data";
-import type { AnyRow, LifecareState, TableName } from "./types";
+import type { AnyRow, LifecareState, TableName } from "../domain/types";
 
 export const TABLES: readonly TableName[] = [
   "Organization",
@@ -134,10 +134,11 @@ class MemoryAdapter implements DataAdapter {
   readonly mode = "demo" as const;
   private state: LifecareState;
   private writeQueue: Promise<void> = Promise.resolve();
+  private readonly ready: Promise<void>;
 
   constructor() {
     this.state = buildSeedState();
-    void this.load();
+    this.ready = this.load();
   }
 
   private async load() {
@@ -164,6 +165,7 @@ class MemoryAdapter implements DataAdapter {
   }
 
   async all<K extends TableName>(table: K): Promise<LifecareState[K]> {
+    await this.ready;
     return this.state[table].slice() as LifecareState[K];
   }
 
@@ -171,6 +173,7 @@ class MemoryAdapter implements DataAdapter {
     table: K,
     row: Omit<LifecareState[K][number], "id">,
   ): Promise<LifecareState[K][number]> {
+    await this.ready;
     const id = `${table.slice(0, 3).toLowerCase()}_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
     const created = { ...row, id } as LifecareState[K][number];
     this.state[table] = [created, ...this.state[table]] as LifecareState[K];
@@ -183,6 +186,7 @@ class MemoryAdapter implements DataAdapter {
     id: string,
     values: Partial<LifecareState[K][number]>,
   ): Promise<LifecareState[K][number] | null> {
+    await this.ready;
     let updated: LifecareState[K][number] | null = null;
     this.state[table] = this.state[table].map((row) => {
       if (row.id !== id) return row;
@@ -194,6 +198,7 @@ class MemoryAdapter implements DataAdapter {
   }
 
   async getState(): Promise<LifecareState> {
+    await this.ready;
     return this.state;
   }
 }

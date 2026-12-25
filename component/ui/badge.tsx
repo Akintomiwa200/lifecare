@@ -1,4 +1,4 @@
-import { statusTone, type Tone } from "@/lib/format";
+import { statusTone, type Tone } from "@/lib/utils/format";
 
 const tones: Record<Tone, string> = {
   teal: "bg-teal-50 text-teal-700 border-teal-200",

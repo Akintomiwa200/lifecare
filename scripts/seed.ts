@@ -1,7 +1,7 @@
 import "dotenv/config";
-import { PrismaAdapter, TABLES } from "../lib/adapter";
-import { buildSeedState } from "../lib/seed-data";
-import type { LifecareState, TableName } from "../lib/types";
+import { PrismaAdapter, TABLES } from "../lib/data/adapter";
+import { buildSeedState } from "../lib/data/seed-data";
+import type { LifecareState, TableName } from "../lib/domain/types";
 
 async function main() {
   if (!process.env.DATABASE_URL) {

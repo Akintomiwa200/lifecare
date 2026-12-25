@@ -1,4 +1,4 @@
-import type { LifecareState, Organization } from "./types";
+import type { LifecareState, Organization } from "../domain/types";
 
 export const DEFAULT_ORG: Organization = {
   id: "org_ksatria_01",
