@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useLifecare } from "./live-provider";
-import { Field, PrimaryButton, inputClass } from "./ui";
+import { useLifecare } from "../shared/live-provider";
+import { Field, Panel, PrimaryButton, inputClass } from "../ui";
 import type { ActionInput } from "@/service";
 
 const selectClass = inputClass;
@@ -188,12 +188,7 @@ export function ActionForms({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
-      <div className="border-b border-slate-100 px-5 py-4">
-        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-        <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
-      </div>
-      <div className="divide-y divide-slate-100">
+    <Panel title={title} subtitle={subtitle} padding="none" bodyClassName="divide-y divide-slate-100">
         {visible.map((type) => {
           const spec = forms[type];
           if (!spec) return null;
@@ -214,10 +209,11 @@ export function ActionForms({
                   className="grid grid-cols-1 gap-3 bg-slate-50/60 px-5 py-4 sm:grid-cols-2"
                 >
                   {spec.fields.map((field) => (
-                    <Field key={field.key} label={field.label}>
+                    <Field key={field.key} id={`action-${type}-${field.key}`} label={field.label} required={field.type !== "select"}>
                       {field.type === "select" ? (
                         <select
                           value={values[field.key] ?? toOption(field.options?.[0]).value}
+                          id={`action-${type}-${field.key}`}
                           onChange={(e) => set(field.key, e.target.value)}
                           className={selectClass}
                         >
@@ -233,6 +229,7 @@ export function ActionForms({
                       ) : (
                         <input
                           value={values[field.key] ?? ""}
+                          id={`action-${type}-${field.key}`}
                           onChange={(e) => set(field.key, e.target.value)}
                           placeholder={field.placeholder}
                           className={inputClass}
@@ -251,8 +248,7 @@ export function ActionForms({
             </div>
           );
         })}
-      </div>
-    </div>
+    </Panel>
   );
 }
 

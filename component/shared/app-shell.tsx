@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { DashboardShell } from "./dashboard-shell";
+import { DashboardShell } from "../dashboard/dashboard-shell";
 import { LiveProvider } from "./live-provider";
 import type { Snapshot } from "@/lib/types";
 

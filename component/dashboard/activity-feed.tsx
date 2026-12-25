@@ -3,8 +3,8 @@
 import { Activity } from "lucide-react";
 import { DOMAINS } from "@/lib/domains";
 import { formatDateTime } from "@/lib/format";
-import { useLifecare } from "./live-provider";
-import { Badge, Panel } from "./ui";
+import { useLifecare } from "../shared/live-provider";
+import { Badge, Panel } from "../ui";
 import type { DomainId } from "@/lib/domains";
 
 const domainColor: Record<string, string> = {

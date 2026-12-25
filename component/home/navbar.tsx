@@ -1,0 +1,40 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Activity, Menu, X } from "lucide-react";
+import { SiteButton } from "./primitives";
+
+export type NavigationItem = { label: string; href: string };
+
+export function Navbar({
+  brand = "lifecare",
+  brandHref = "/",
+  items = [
+    { label: "Home", href: "#home" },
+    { label: "About", href: "#about" },
+    { label: "Features", href: "#features" },
+    { label: "Pricing", href: "#pricing" },
+    { label: "Contact Us", href: "#contact" },
+  ],
+  action = { label: "Request Demo", href: "#contact" },
+  activeHref = "#home",
+  className = "",
+}: {
+  brand?: string;
+  brandHref?: string;
+  items?: NavigationItem[];
+  action?: NavigationItem;
+  activeHref?: string;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return <header className={`sticky top-0 z-50 border-b border-teal-900/5 bg-[#e9f8f7]/90 px-4 py-3 backdrop-blur-md ${className}`}>
+    <nav aria-label="Main navigation" className="relative mx-auto flex max-w-6xl items-center justify-between rounded-full border border-white/80 bg-white/75 px-5 py-2.5 shadow-[0_8px_28px_rgba(21,87,91,0.07)] sm:px-7">
+      <Link href={brandHref} className="flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-900" aria-label={`${brand} home`}><Activity className="text-teal-600" size={21} strokeWidth={2.7} /><span>{brand}</span></Link>
+      <div className="hidden items-center gap-7 md:flex">{items.map((item) => <a key={item.href} href={item.href} aria-current={item.href === activeHref ? "page" : undefined} className={`flex items-center gap-1.5 text-[13px] transition-colors hover:text-teal-700 ${item.href === activeHref ? "font-medium text-teal-800" : "text-slate-600"}`}>{item.href === activeHref && <span className="h-1.5 w-1.5 rounded-full bg-teal-600" />}{item.label}</a>)}</div>
+      <div className="flex items-center gap-2"><div className="hidden sm:block"><SiteButton href={action.href} size="sm" variant="secondary">{action.label}</SiteButton></div><button type="button" className="rounded-full p-2 text-slate-700 hover:bg-white md:hidden" aria-label={open ? "Close navigation menu" : "Open navigation menu"} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>{open ? <X size={18} /> : <Menu size={18} />}</button></div>
+      {open && <div id="mobile-navigation" className="absolute left-0 right-0 top-[calc(100%+8px)] rounded-2xl border border-slate-100 bg-white p-3 shadow-xl md:hidden"><div className="grid gap-1">{items.map((item) => <a key={item.href} href={item.href} onClick={() => setOpen(false)} className="rounded-xl px-3 py-2.5 text-sm text-slate-700 hover:bg-teal-50 hover:text-teal-800">{item.label}</a>)}<SiteButton href={action.href} size="sm" className="mt-1" onClick={() => setOpen(false)}>{action.label}</SiteButton></div></div>}
+    </nav>
+  </header>;
+}

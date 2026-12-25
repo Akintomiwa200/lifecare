@@ -7,11 +7,11 @@ import { DOMAINS, type ModuleDefinition } from "@/lib/domains";
 import { formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/format";
 import type { ActionInput } from "@/service";
 import type { TableName } from "@/lib/types";
-import { useLifecare } from "./live-provider";
-import { ActionForms } from "./action-forms";
-import { ActivityFeed } from "./activity-feed";
-import { OccupancyPanel } from "./charts";
-import { Badge, DataTable, Panel, SecondaryButton } from "./ui";
+import { useLifecare } from "../shared/live-provider";
+import { ActionForms } from "../dashboard/action-forms";
+import { ActivityFeed } from "../dashboard/activity-feed";
+import { OccupancyPanel } from "../dashboard/charts";
+import { Badge, DataTable, Panel, SecondaryButton } from "../ui";
 
 const EXTRA_TABLES: Record<string, TableName[]> = {
   "patient-profile": ["Patient", "Appointment"],
@@ -320,7 +320,7 @@ export function ModuleWorkspace({ module }: { module: ModuleDefinition }) {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4">
         <div className="flex items-center gap-3">
           <Link
-            href="/"
+            href="/dashboard"
             className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
             aria-label="Back to dashboard"
           >
@@ -342,7 +342,7 @@ export function ModuleWorkspace({ module }: { module: ModuleDefinition }) {
             Sync Integration
           </SecondaryButton>
           <Link
-            href="/"
+            href="/dashboard"
             className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
           >
             Command Dashboard

@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import { DOMAINS, MODULES } from "@/lib/domains";
 import { formatClock } from "@/lib/format";
-import { useLifecare } from "./live-provider";
+import { useLifecare } from "../shared/live-provider";
 
 const ICONS: Record<string, ReactNode> = {
   Activity: <Activity size={16} />,
@@ -98,9 +98,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const currentModule = MODULES.find(
     (m) => pathname === `/modules/${m.domain}/${m.slug}`,
   );
-  const pageTitle = pathname === "/" ? "Enterprise Dashboard" : currentModule?.name ?? "Lifecare";
+  const pageTitle = pathname === "/dashboard" ? "Enterprise Dashboard" : currentModule?.name ?? "Lifecare";
   const pageSubtitle =
-    pathname === "/"
+    pathname === "/dashboard"
       ? "Hospital operations, clinical delivery, commercial performance — unified in real time"
       : currentModule?.description ?? "";
 
@@ -120,7 +120,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         className={`fixed inset-y-0 left-0 z-40 flex w-[278px] flex-col bg-[#0c1b2a] text-slate-200 transition-transform lg:static lg:translate-x-0 ${mobileNav ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <Link href="/" className="flex items-center gap-2.5" onClick={() => setMobileNav(false)}>
+          <Link href="/dashboard" className="flex items-center gap-2.5" onClick={() => setMobileNav(false)}>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500 text-base font-black text-[#0c1b2a]">
               L
             </span>
@@ -160,10 +160,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <Link
-            href="/"
+            href="/dashboard"
             onClick={() => setMobileNav(false)}
             className={`mb-4 flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-              pathname === "/"
+              pathname === "/dashboard"
                 ? "bg-teal-500 text-[#082032]"
                 : "text-slate-300 hover:bg-white/10 hover:text-white"
             }`}

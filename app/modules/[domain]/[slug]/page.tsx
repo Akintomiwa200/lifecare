@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { AppShell } from "@/component/app-shell";
-import { ModuleWorkspace } from "@/component/module-workspace";
+import { AppShell } from "@/component/shared/app-shell";
+import { ModuleWorkspace } from "@/component/modules/module-workspace";
 import { getModule } from "@/lib/domains";
 import { getSnapshot } from "@/service";
 

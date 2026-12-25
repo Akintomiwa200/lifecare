@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowUpRight, Radio } from "lucide-react";
 import { DOMAINS, MODULES } from "@/lib/domains";
 import { formatMoney } from "@/lib/format";
-import { useLifecare } from "./live-provider";
+import { useLifecare } from "../shared/live-provider";
 import { ActivityFeed, DomainHealth } from "./activity-feed";
 import {
   OccupancyPanel,
@@ -12,7 +12,7 @@ import {
   ThroughputChart,
 } from "./charts";
 import { ActionForms } from "./action-forms";
-import { Badge, DataTable, Panel } from "./ui";
+import { Badge, DataTable, Panel, StatCard } from "../ui";
 
 export function ExecutiveDashboard() {
   const { snapshot } = useLifecare();
@@ -31,25 +31,7 @@ export function ExecutiveDashboard() {
     <div className="space-y-6">
       {/* KPI row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        {kpis.map((kpi) => (
-          <div
-            key={kpi.label}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                {kpi.label}
-              </span>
-              <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                {kpi.trend}
-              </span>
-            </div>
-            <div className="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-              {kpi.value}
-            </div>
-            <div className="mt-1 text-[11px] text-slate-500">{kpi.detail}</div>
-          </div>
-        ))}
+        {kpis.map((kpi) => <StatCard key={kpi.label} label={kpi.label} value={kpi.value} trend={kpi.trend} detail={kpi.detail} />)}
       </div>
 
       {/* Domain strip */}
