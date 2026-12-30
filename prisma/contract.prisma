@@ -7,13 +7,22 @@ capabilities {
 
 // Multi-tenant organization: a hospital, clinic, or healthcare group.
 model Organization {
-  id          String    @id @onCreate(cuid(2))
-  code        String    @unique
-  name        String
-  type        String
-  status      String    @default("ACTIVE")
-  city        String?
-  createdAt   DateTime  @default(now())
+  id                 String    @id @onCreate(cuid(2))
+  code               String    @unique
+  name               String
+  type               String
+  status             String    @default("ACTIVE")
+  city               String?
+  plan               String    @default("PROFESSIONAL")
+  subscriptionStatus String    @default("TRIAL")
+  subscriptionEndsAt DateTime?
+  contactEmail       String?
+  phone              String?
+  address            String?
+  country            String    @default("Nigeria")
+  maxStaff           Int       @default(100)
+  autoApproveStaff   Boolean   @default(true)
+  createdAt          DateTime  @default(now())
 }
 
 model Department {
@@ -275,4 +284,58 @@ model RealtimeEvent {
   actor           String    @default("system")
   createdAt       DateTime  @default(now())
   @@index([orgId, createdAt])
+}
+
+// ── Platform Identity, Sessions & Verification Codes (never sent to browsers) ─
+model AuthUser {
+  id              String    @id @onCreate(cuid(2))
+  email           String    @unique
+  phone           String    @unique
+  name            String
+  passwordHash    String
+  role            String
+  orgId           String?
+  department      String?
+  status          String    @default("ACTIVE")
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  staffUserId     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now())
+  @@index([orgId, role])
+  @@index([status])
+}
+
+model AuthSession {
+  id          String    @id @onCreate(cuid(2))
+  tokenHash   String    @unique
+  userId      String
+  activeOrgId String?
+  userAgent   String?
+  ipAddress   String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  lastSeenAt  DateTime?
+  revokedAt   DateTime?
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model VerificationCode {
+  id          String    @id @onCreate(cuid(2))
+  subject     String
+  userId      String?
+  purpose     String
+  targetEmail String?
+  targetPhone String?
+  codeHash    String
+  payload     String?
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  @@index([subject, purpose])
+  @@index([expiresAt])
 }

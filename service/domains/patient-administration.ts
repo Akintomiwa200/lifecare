@@ -1,4 +1,4 @@
-import { adapter, getOrganization } from "@/lib/data/adapter";
+import { adapter } from "@/lib/data/adapter";
 import { makeEvent } from "@/lib/realtime/event-bus";
 import type {
   Appointment,
@@ -9,19 +9,23 @@ import type {
   RealtimeEvent,
   Visit,
 } from "@/lib/domain/types";
+import { assertOrgEntity, nextSequence, requireTenantOrg, type DomainContext } from "./context";
 
-export async function registerPatient(input: {
-  firstName: string;
-  lastName: string;
-  gender: string;
-  phone: string;
-  dateOfBirth?: string;
-  insuranceProvider?: string;
-  bloodGroup?: string;
-}): Promise<{ patient: Patient; event: RealtimeEvent }> {
-  const org = await getOrganization();
+export async function registerPatient(
+  input: {
+    firstName: string;
+    lastName: string;
+    gender: string;
+    phone: string;
+    dateOfBirth?: string;
+    insuranceProvider?: string;
+    bloodGroup?: string;
+  },
+  ctx: DomainContext,
+): Promise<{ patient: Patient; event: RealtimeEvent }> {
+  const org = await requireTenantOrg(ctx);
   const patients = await adapter.all("Patient");
-  const nextMrn = `MRN-${new Date().getUTCFullYear()}-${String(1001 + patients.length)}`;
+  const nextMrn = nextSequence(patients, "mrn", org.id, `MRN-${new Date().getUTCFullYear()}-`, 1001);
   const patient = await adapter.insert("Patient", {
     orgId: org.id,
     mrn: nextMrn,
@@ -46,24 +50,28 @@ export async function registerPatient(input: {
       entityType: "Patient",
       entityId: patient.id,
       summary: `${patient.firstName} ${patient.lastName} registered as ${patient.mrn}`,
-      actor: "Registration Desk",
+      actor: ctx.actor,
     }),
   };
 }
 
-export async function createVisit(input: {
-  patientId: string;
-  visitType: string;
-  department: string;
-  chiefComplaint?: string;
-  triageLevel?: string;
-}): Promise<{ visit: Visit; event: RealtimeEvent }> {
-  const org = await getOrganization();
+export async function createVisit(
+  input: {
+    patientId: string;
+    visitType: string;
+    department: string;
+    chiefComplaint?: string;
+    triageLevel?: string;
+  },
+  ctx: DomainContext,
+): Promise<{ visit: Visit; event: RealtimeEvent }> {
+  const org = await requireTenantOrg(ctx);
+  const patient = await assertOrgEntity("Patient", input.patientId, org.id);
   const visits = await adapter.all("Visit");
-  const visitNumber = `VIS-${String(5000 + visits.length)}`;
+  const visitNumber = nextSequence(visits, "visitNumber", org.id, "VIS-", 5000);
   const visit = await adapter.insert("Visit", {
     orgId: org.id,
-    patientId: input.patientId,
+    patientId: patient.id,
     visitNumber,
     visitType: input.visitType,
     department: input.department,
@@ -83,19 +91,25 @@ export async function createVisit(input: {
       action: "CREATE_VISIT",
       entityType: "Visit",
       entityId: visit.id,
-      summary: `${visit.visitNumber} (${visit.visitType}) registered in ${visit.department}`,
-      actor: "Registration Desk",
+      summary: `${visit.visitNumber} (${visit.visitType}) registered for ${patient.firstName} ${patient.lastName} in ${visit.department}`,
+      actor: ctx.actor,
     }),
   };
 }
 
-export async function assignBed(input: {
-  bedId: string;
-  patientId: string;
-  visitId?: string;
-}): Promise<{ bed: Bed; event: RealtimeEvent }> {
-  const org = await getOrganization();
-  const bed = await adapter.patch("Bed", input.bedId, {
+export async function assignBed(
+  input: {
+    bedId: string;
+    patientId: string;
+    visitId?: string;
+  },
+  ctx: DomainContext,
+): Promise<{ bed: Bed; event: RealtimeEvent }> {
+  const org = await requireTenantOrg(ctx);
+  const existing = await assertOrgEntity("Bed", input.bedId, org.id);
+  await assertOrgEntity("Patient", input.patientId, org.id);
+  if (input.visitId) await assertOrgEntity("Visit", input.visitId, org.id);
+  const bed = await adapter.patch("Bed", existing.id, {
     status: "OCCUPIED",
     patientId: input.patientId,
     visitId: input.visitId ?? null,
@@ -111,24 +125,24 @@ export async function assignBed(input: {
       action: "ASSIGN_BED",
       entityType: "Bed",
       entityId: bed.id,
-      summary: `Bed ${bed.room}-${bed.bedNumber} assigned in ${bed.ward}`,
-      actor: "Bed Management",
+      summary: `Bed ${bed.bedNumber} assigned in ${bed.ward}`,
+      actor: ctx.actor,
     }),
   };
 }
 
-export async function releaseBed(bedId: string): Promise<{ bed: Bed; event: RealtimeEvent }> {
-  const org = await getOrganization();
-  const bed = await adapter.patch("Bed", bedId, {
-    status: "CLEANING",
+export async function releaseBed(bedId: string, ctx: DomainContext): Promise<{ bed: Bed; event: RealtimeEvent }> {
+  const org = await requireTenantOrg(ctx);
+  const existing = await assertOrgEntity("Bed", bedId, org.id);
+  const bed = await adapter.patch("Bed", existing.id, {
+    status: "AVAILABLE",
     patientId: null,
     visitId: null,
     updatedAt: new Date().toISOString(),
   });
   if (!bed) throw new Error("Bed not found");
-  await adapter.patch("Bed", bedId, { status: "AVAILABLE" });
   return {
-    bed: { ...bed, status: "AVAILABLE" },
+    bed,
     event: makeEvent({
       orgId: org.id,
       domain: "patient",
@@ -136,20 +150,23 @@ export async function releaseBed(bedId: string): Promise<{ bed: Bed; event: Real
       action: "RELEASE_BED",
       entityType: "Bed",
       entityId: bed.id,
-      summary: `Bed ${bed.room}-${bed.bedNumber} released for turnover`,
-      actor: "Bed Management",
+      summary: `Bed ${bed.bedNumber} released for turnover`,
+      actor: ctx.actor,
     }),
   };
 }
 
-export async function bookAppointment(input: {
-  patientName: string;
-  phone: string;
-  department: string;
-  scheduledAt: string;
-  channel?: string;
-}): Promise<{ appointment: Appointment; event: RealtimeEvent }> {
-  const org = await getOrganization();
+export async function bookAppointment(
+  input: {
+    patientName: string;
+    phone: string;
+    department: string;
+    scheduledAt: string;
+    channel?: string;
+  },
+  ctx: DomainContext,
+): Promise<{ appointment: Appointment; event: RealtimeEvent }> {
+  const org = await requireTenantOrg(ctx);
   const appointment = await adapter.insert("Appointment", {
     orgId: org.id,
     patientId: null,
@@ -172,14 +189,15 @@ export async function bookAppointment(input: {
       entityType: "Appointment",
       entityId: appointment.id,
       summary: `${appointment.patientName} booked for ${appointment.department}`,
-      actor: "Online Portal",
+      actor: ctx.actor,
     }),
   };
 }
 
-export async function confirmAppointment(id: string): Promise<{ event: RealtimeEvent }> {
-  const org = await getOrganization();
-  const appointment = await adapter.patch("Appointment", id, { status: "CONFIRMED" });
+export async function confirmAppointment(id: string, ctx: DomainContext): Promise<{ event: RealtimeEvent }> {
+  const org = await requireTenantOrg(ctx);
+  const existing = await assertOrgEntity("Appointment", id, org.id);
+  const appointment = await adapter.patch("Appointment", existing.id, { status: "CONFIRMED" });
   if (!appointment) throw new Error("Appointment not found");
   return {
     event: makeEvent({
@@ -190,22 +208,23 @@ export async function confirmAppointment(id: string): Promise<{ event: RealtimeE
       entityType: "Appointment",
       entityId: appointment.id,
       summary: `Appointment for ${appointment.patientName} confirmed`,
-      actor: "Front Desk",
+      actor: ctx.actor,
     }),
   };
 }
 
-export async function adjustInventory(input: {
-  itemId: string;
-  delta: number;
-  reason?: string;
-}): Promise<{ item: InventoryItem; event: RealtimeEvent }> {
-  const org = await getOrganization();
-  const items = await adapter.all("InventoryItem");
-  const current = items.find((i) => i.id === input.itemId);
-  if (!current) throw new Error("Inventory item not found");
+export async function adjustInventory(
+  input: {
+    itemId: string;
+    delta: number;
+    reason?: string;
+  },
+  ctx: DomainContext,
+): Promise<{ item: InventoryItem; event: RealtimeEvent }> {
+  const org = await requireTenantOrg(ctx);
+  const current = await assertOrgEntity("InventoryItem", input.itemId, org.id);
   const quantity = Math.max(0, current.quantity + input.delta);
-  const item = await adapter.patch("InventoryItem", input.itemId, { quantity });
+  const item = await adapter.patch("InventoryItem", current.id, { quantity });
   if (!item) throw new Error("Failed to adjust inventory");
   return {
     item,
@@ -216,25 +235,28 @@ export async function adjustInventory(input: {
       action: "ADJUST_INVENTORY",
       entityType: "InventoryItem",
       entityId: item.id,
-      summary: `${item.name}: ${input.delta > 0 ? "+" : ""}${input.delta} ${item.unit} → ${quantity} (${input.reason ?? "stock movement"})`,
-      actor: "Warehouse",
+      summary: `${item.name}: ${input.delta > 0 ? "+" : ""}${input.delta} ${item.unit} -> ${quantity} (${input.reason ?? "stock movement"})`,
+      actor: ctx.actor,
     }),
   };
 }
 
-export async function createCrmLead(input: {
-  name: string;
-  phone: string;
-  source: string;
-}): Promise<{ lead: CrmLead; event: RealtimeEvent }> {
-  const org = await getOrganization();
+export async function createCrmLead(
+  input: {
+    name: string;
+    phone: string;
+    source: string;
+  },
+  ctx: DomainContext,
+): Promise<{ lead: CrmLead; event: RealtimeEvent }> {
+  const org = await requireTenantOrg(ctx);
   const lead = await adapter.insert("CrmLead", {
     orgId: org.id,
     name: input.name,
     phone: input.phone,
     source: input.source,
     stage: "NEW",
-    owner: null,
+    owner: ctx.actor,
     notes: null,
     createdAt: new Date().toISOString(),
   });
@@ -248,7 +270,7 @@ export async function createCrmLead(input: {
       entityType: "CrmLead",
       entityId: lead.id,
       summary: `New ${lead.source} lead: ${lead.name}`,
-      actor: "CRM",
+      actor: ctx.actor,
     }),
   };
 }

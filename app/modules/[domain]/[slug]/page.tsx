@@ -1,9 +1,9 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { AppShell } from "@/component/shared/app-shell";
+import { ScopedShell } from "@/component/shared/scoped-shell";
 import { ModuleWorkspace } from "@/component/modules/module-workspace";
 import { getModule } from "@/lib/domain/domains";
-import { getSnapshot } from "@/service";
+import { requireViewer, viewerCanAccessModule } from "@/lib/auth/dal";
 
 export const instant = false;
 
@@ -11,15 +11,18 @@ export default async function ModulePage({
   params,
 }: PageProps<"/modules/[domain]/[slug]">) {
   await connection();
+  const viewer = await requireViewer();
   const { domain, slug } = await params;
   const moduleDef = getModule(slug);
   if (!moduleDef || moduleDef.domain !== domain) notFound();
 
-  const snapshot = await getSnapshot();
+  if (!viewerCanAccessModule(viewer, slug)) {
+    redirect("/dashboard");
+  }
 
   return (
-    <AppShell initialSnapshot={snapshot}>
+    <ScopedShell>
       <ModuleWorkspace module={moduleDef} />
-    </AppShell>
+    </ScopedShell>
   );
 }

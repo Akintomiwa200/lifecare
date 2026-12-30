@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useLifecare } from "../shared/live-provider";
 import { Field, Panel, PrimaryButton, inputClass } from "../ui";
 import type { ActionInput } from "@/service";
+import type { ActionType } from "@/lib/domain/types";
+import { canPerformAction, canResultOrderType } from "@/lib/auth/permissions";
 
 const selectClass = inputClass;
 
@@ -16,12 +18,12 @@ export function ActionForms({
   title?: string;
   subtitle?: string;
 }) {
-  const { snapshot, runAction, busy, showToast } = useLifecare();
+  const { snapshot, runAction, busy, showToast, viewer } = useLifecare();
   const { state } = snapshot;
   const [form, setForm] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
 
-  const visible =
+  const candidates =
     presets ??
     ([
       "register_patient",
@@ -36,6 +38,25 @@ export function ActionForms({
       "sync_integration",
       "update_setting",
     ] as const);
+
+  const visible = candidates.filter((type) => canPerformAction(viewer.role, type as ActionType));
+
+  if (visible.length === 0) {
+    return (
+      <Panel
+        title={title}
+        subtitle="Your current role has read-only access in this workspace. Ask your Hospital Administrator to update your permissions if you need to perform actions here."
+      >
+        <p className="text-xs text-slate-500">
+          Signed in as <strong>{viewer.roleLabel}</strong>. Actions outside your permission set are blocked by the server.
+        </p>
+      </Panel>
+    );
+  }
+
+  const orderTypeOptions =
+    viewer.role === "RADIOLOGIST" ? ["RADIOLOGY"] : ["LAB", "RADIOLOGY", "PHARMACY", "PROCEDURE"];
+  const orderTypeDefault = viewer.role === "RADIOLOGIST" ? "RADIOLOGY" : (values.orderType ?? "LAB");
 
   const set = (key: string, value: string) =>
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -91,10 +112,10 @@ export function ActionForms({
       fields: [
         { key: "patientId", label: "Patient", type: "select", options: state.Patient.slice(0, 24).map((p) => ({ value: p.id, label: `${p.firstName} ${p.lastName}` })) },
         { key: "visitId", label: "Visit", type: "select", options: state.Visit.slice(0, 24).map((v) => ({ value: v.id, label: v.visitNumber })) },
-        { key: "orderType", label: "Order type", type: "select", options: ["LAB", "RADIOLOGY", "PHARMACY", "PROCEDURE"] },
+        { key: "orderType", label: "Order type", type: "select", options: orderTypeOptions },
         { key: "name", label: "Order name", placeholder: "Complete Blood Count" },
         { key: "priority", label: "Priority", type: "select", options: ["ROUTINE", "URGENT", "STAT"] },
-        { key: "orderedBy", label: "Ordered by", type: "select", options: state.StaffUser.slice(0, 6).map((s) => ({ value: s.name, label: s.name })) },
+        { key: "orderedBy", label: "Ordered by", type: "select", options: [{ value: viewer.name, label: `${viewer.name} (You)` }, ...state.StaffUser.filter((s) => s.name !== viewer.name).slice(0, 6).map((s) => ({ value: s.name, label: s.name }))] },
       ],
     },
     add_emr_note: {
@@ -169,7 +190,7 @@ export function ActionForms({
     result_order: {
       label: "Result Clinical Order",
       fields: [
-        { key: "orderId", label: "Open order", type: "select", options: state.ClinicalOrder.filter((o) => o.status !== "RESULTED").map((o) => ({ value: o.id, label: `${o.name} · ${o.priority}` })) },
+        { key: "orderId", label: "Open order", type: "select", options: state.ClinicalOrder.filter((o) => o.status !== "RESULTED" && canResultOrderType(viewer.role, o.orderType)).map((o) => ({ value: o.id, label: `${o.orderType} · ${o.name} · ${o.priority}` })) },
         { key: "result", label: "Result summary", placeholder: "Within reference range" },
       ],
     },
@@ -212,7 +233,7 @@ export function ActionForms({
                     <Field key={field.key} id={`action-${type}-${field.key}`} label={field.label} required={field.type !== "select"}>
                       {field.type === "select" ? (
                         <select
-                          value={values[field.key] ?? toOption(field.options?.[0]).value}
+                          value={values[field.key] ?? (field.key === "orderType" ? orderTypeDefault : toOption(field.options?.[0]).value)}
                           id={`action-${type}-${field.key}`}
                           onChange={(e) => set(field.key, e.target.value)}
                           className={selectClass}

@@ -14,6 +14,15 @@ export type Organization = {
   type: string;
   status: string;
   city: string | null;
+  plan: string;
+  subscriptionStatus: string;
+  subscriptionEndsAt: string | null;
+  contactEmail: string | null;
+  phone: string | null;
+  address: string | null;
+  country: string;
+  maxStaff: number;
+  autoApproveStaff: boolean;
   createdAt: string;
 };
 
@@ -300,6 +309,7 @@ export type ActionType =
 export type ActionResult = {
   ok: boolean;
   message: string;
+  code?: string;
   event?: RealtimeEvent;
   snapshot: Snapshot;
 };

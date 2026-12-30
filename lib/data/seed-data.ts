@@ -1,5 +1,7 @@
 import type { LifecareState, Organization } from "../domain/types";
 
+import { getPlan } from "../domain/plans";
+
 export const DEFAULT_ORG: Organization = {
   id: "org_ksatria_01",
   code: "KSH-LAGOS",
@@ -7,8 +9,41 @@ export const DEFAULT_ORG: Organization = {
   type: "HEALTH_SYSTEM",
   status: "ACTIVE",
   city: "Lagos",
+  plan: "ENTERPRISE",
+  subscriptionStatus: "ACTIVE",
+  subscriptionEndsAt: "2027-01-15T08:00:00.000Z",
+  contactEmail: "admin@ksatria.health",
+  phone: "+234 803 000 1000",
+  address: "14 Marina Road, Victoria Island",
+  country: "Nigeria",
+  maxStaff: 500,
+  autoApproveStaff: true,
   createdAt: "2025-01-15T08:00:00.000Z",
 };
+
+export function normalizeOrganization(
+  row: Partial<Organization> & Pick<Organization, "id" | "code" | "name">,
+): Organization {
+  const plan = getPlan(row.plan);
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    type: row.type ?? "HOSPITAL",
+    status: row.status ?? "ACTIVE",
+    city: row.city ?? null,
+    plan: plan.id,
+    subscriptionStatus: row.subscriptionStatus ?? "ACTIVE",
+    subscriptionEndsAt: row.subscriptionEndsAt ?? null,
+    contactEmail: row.contactEmail ?? null,
+    phone: row.phone ?? null,
+    address: row.address ?? null,
+    country: row.country ?? "Nigeria",
+    maxStaff: typeof row.maxStaff === "number" ? row.maxStaff : plan.maxStaff,
+    autoApproveStaff: row.autoApproveStaff ?? true,
+    createdAt: row.createdAt ?? new Date().toISOString(),
+  };
+}
 
 const BASE = Date.now();
 const ago = (minutes: number) => new Date(BASE - minutes * 60_000).toISOString();
@@ -50,8 +85,19 @@ const diagnoses = [
   "Closed tibial fracture",
 ];
 
-export function buildSeedState(): LifecareState {
-  const orgId = DEFAULT_ORG.id;
+export function buildSeedState(
+  organization: Organization = DEFAULT_ORG,
+  options: { includeDemoData?: boolean } = {},
+): LifecareState {
+  const org = normalizeOrganization(organization);
+  const orgId = org.id;
+  const includeDemo = options.includeDemoData ?? true;
+  const prefix =
+    orgId === DEFAULT_ORG.id
+      ? ""
+      : `${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}_`;
+  const rowId = (table: string, index: number | string) =>
+    `${table}_${prefix}${index}`;
 
   const staff = [
     { name: "Dr. Amara Okafor", role: "CHIEF_MEDICAL_OFFICER", department: "General Medicine", email: "a.okafor@lifecare.health" },
@@ -63,9 +109,12 @@ export function buildSeedState(): LifecareState {
     { name: "Adaeze Eze", role: "HOSPITAL_ADMIN", department: "Administration", email: "a.eze@lifecare.health" },
     { name: "Oluwaseun Alabi", role: "BILLING_MANAGER", department: "Finance", email: "o.alabi@lifecare.health" },
   ].map((s, i) => ({
-    id: `staff_${i + 1}`,
+    id: rowId("staff", i + 1),
     orgId,
-    email: s.email,
+    email:
+      orgId === DEFAULT_ORG.id
+        ? s.email
+        : `${s.email.split("@")[0]}@${org.code.toLowerCase().replace(/[^a-z0-9]/g, "")}.lifecare.health`,
     name: s.name,
     role: s.role,
     department: s.department,
@@ -74,7 +123,7 @@ export function buildSeedState(): LifecareState {
   }));
 
   const deptRows = departments.map((name, i) => ({
-    id: `dept_${i + 1}`,
+    id: rowId("dept", i + 1),
     orgId,
     code: `DEP-${String(i + 1).padStart(2, "0")}`,
     name,
@@ -83,10 +132,10 @@ export function buildSeedState(): LifecareState {
     status: "ACTIVE",
   }));
 
-  const patients = Array.from({ length: 24 }, (_, i) => ({
-    id: `pat_${String(i + 1).padStart(3, "0")}`,
+  const patients = Array.from({ length: includeDemo ? 24 : 0 }, (_, i) => ({
+    id: rowId("pat", String(i + 1).padStart(3, "0")),
     orgId,
-    mrn: `MRN-2026-${String(1001 + i)}`,
+    mrn: `MRN-${new Date().getUTCFullYear()}-${String(1001 + i)}`,
     firstName: firstNames[i],
     lastName: lastNames[i],
     dateOfBirth: new Date(1965 + (i * 2) % 45, i % 12, (i % 27) + 1).toISOString(),
@@ -103,13 +152,13 @@ export function buildSeedState(): LifecareState {
     "IN_CONSULT", "TRIAGE", "ADMITTED", "REGISTERED", "IN_CONSULT", "DISCHARGED",
     "ADMITTED", "TRIAGE", "IN_CONSULT", "DISCHARGED", "ADMITTED", "REGISTERED",
   ];
-  const visits = Array.from({ length: 28 }, (_, i) => {
+  const visits = Array.from({ length: includeDemo ? 28 : 0 }, (_, i) => {
     const patient = patients[i % patients.length];
     const isEmergency = i % 7 === 0;
     const isIcu = i % 11 === 0;
     const status = visitStatuses[i % visitStatuses.length];
     return {
-      id: `vis_${String(i + 1).padStart(3, "0")}`,
+      id: rowId("vis", String(i + 1).padStart(3, "0")),
       orgId,
       patientId: patient.id,
       visitNumber: `VIS-${String(5000 + i)}`,
@@ -129,10 +178,10 @@ export function buildSeedState(): LifecareState {
     const ward = bedWards[Math.floor(i / 8)];
     const room = String(101 + Math.floor((i % 8) / 2));
     const bedNumber = `${room}-${i % 2 === 0 ? "A" : "B"}`;
-    const occupied = [true, false, true, true, false, true, false, true][i % 8];
+    const occupied = includeDemo && [true, false, true, true, false, true, false, true][i % 8];
     const visit = occupied ? visits[i % visits.length] : null;
     return {
-      id: `bed_${String(i + 1).padStart(2, "0")}`,
+      id: rowId("bed", String(i + 1).padStart(2, "0")),
       orgId,
       ward,
       room,
@@ -144,11 +193,11 @@ export function buildSeedState(): LifecareState {
     };
   });
 
-  const appointments = Array.from({ length: 14 }, (_, i) => ({
-    id: `apt_${String(i + 1).padStart(2, "0")}`,
+  const appointments = Array.from({ length: includeDemo ? 14 : 0 }, (_, i) => ({
+    id: rowId("apt", String(i + 1).padStart(2, "0")),
     orgId,
     patientId: i < 8 ? patients[i].id : null,
-    patientName: i < 8 ? `${patients[i].firstName} ${patients[i].lastName}` : `${firstNames[12 + i]} ${lastNames[12 + i]}`,
+    patientName: i < 8 ? `${patients[i].firstName} ${patients[i].lastName}` : `${firstNames[(12 + i) % firstNames.length]} ${lastNames[(12 + i) % lastNames.length]}`,
     phone: patients[i].phone,
     department: departments[i % 6],
     channel: i % 3 === 0 ? "ONLINE" : i % 3 === 1 ? "WALK_IN" : "REFERRAL",
@@ -158,8 +207,8 @@ export function buildSeedState(): LifecareState {
     createdAt: dayAgo(2),
   }));
 
-  const crmLeads = Array.from({ length: 9 }, (_, i) => ({
-    id: `lead_${String(i + 1).padStart(2, "0")}`,
+  const crmLeads = Array.from({ length: includeDemo ? 9 : 0 }, (_, i) => ({
+    id: rowId("lead", String(i + 1).padStart(2, "0")),
     orgId,
     name: `${firstNames[8 + i]} ${lastNames[8 + i]}`,
     phone: `+234 80${(700 + i * 11)} ${(2000 + i * 91).toString().slice(0, 4)}`,
@@ -170,8 +219,8 @@ export function buildSeedState(): LifecareState {
     createdAt: dayAgo(i + 1),
   }));
 
-  const emrRecords = Array.from({ length: 12 }, (_, i) => ({
-    id: `emr_${String(i + 1).padStart(2, "0")}`,
+  const emrRecords = Array.from({ length: includeDemo ? 12 : 0 }, (_, i) => ({
+    id: rowId("emr", String(i + 1).padStart(2, "0")),
     orgId,
     patientId: patients[i].id,
     visitId: visits[i].id,
@@ -188,8 +237,8 @@ export function buildSeedState(): LifecareState {
     "ECG", "Malaria RDT", "Urinalysis", "Ultrasound — Abdomen",
     "HbA1c", "MRI — Lumbar Spine", "Amoxicillin 500mg", "IV Fluids 1L",
   ];
-  const clinicalOrders = Array.from({ length: 16 }, (_, i) => ({
-    id: `ord_${String(i + 1).padStart(2, "0")}`,
+  const clinicalOrders = Array.from({ length: includeDemo ? 16 : 0 }, (_, i) => ({
+    id: rowId("ord", String(i + 1).padStart(2, "0")),
     orgId,
     patientId: patients[i % patients.length].id,
     visitId: visits[i % visits.length].id,
@@ -222,7 +271,7 @@ export function buildSeedState(): LifecareState {
   ] as const;
 
   const inventory = inventoryItems.map((row, i) => ({
-    id: `inv_${String(i + 1).padStart(2, "0")}`,
+    id: rowId("itm", String(i + 1).padStart(2, "0")),
     orgId,
     sku: row[0],
     name: row[1],
@@ -254,7 +303,7 @@ export function buildSeedState(): LifecareState {
   ] as const;
 
   const tariffs = tariffRows.map((row, i) => ({
-    id: `tar_${String(i + 1).padStart(2, "0")}`,
+    id: rowId("tar", String(i + 1).padStart(2, "0")),
     orgId,
     code: row[0],
     name: row[1],
@@ -263,14 +312,14 @@ export function buildSeedState(): LifecareState {
     status: "ACTIVE",
   }));
 
-  const invoices = Array.from({ length: 18 }, (_, i) => {
+  const invoices = Array.from({ length: includeDemo ? 18 : 0 }, (_, i) => {
     const status = ["PAID", "PAID", "ISSUED", "PARTIAL", "PAID", "OVERDUE"][i % 6];
     const totalCents = tariffs[i % tariffs.length].priceCents + (i % 4) * 8500;
     const paidCents = status === "PAID" ? totalCents : status === "PARTIAL" ? Math.round(totalCents * 0.5) : status === "OVERDUE" ? 0 : 0;
     return {
-      id: `inv_${String(i + 1).padStart(2, "0")}`,
+      id: rowId("inv", String(i + 1).padStart(2, "0")),
       orgId,
-      invoiceNumber: `INV-2026-${String(2100 + i)}`,
+      invoiceNumber: `INV-${new Date().getUTCFullYear()}-${String(2100 + i)}`,
       patientId: patients[i % patients.length].id,
       visitId: visits[i % visits.length].id,
       status,
@@ -282,7 +331,7 @@ export function buildSeedState(): LifecareState {
   });
 
   const invoiceLines = invoices.map((inv, i) => ({
-    id: `invl_${String(i + 1).padStart(2, "0")}`,
+    id: rowId("invl", String(i + 1).padStart(2, "0")),
     orgId,
     invoiceId: inv.id,
     description: tariffs[i % tariffs.length].name,
@@ -291,11 +340,11 @@ export function buildSeedState(): LifecareState {
     totalCents: inv.totalCents,
   }));
 
-  const claims = Array.from({ length: 8 }, (_, i) => ({
-    id: `clm_${String(i + 1).padStart(2, "0")}`,
+  const claims = Array.from({ length: includeDemo ? 8 : 0 }, (_, i) => ({
+    id: rowId("clm", String(i + 1).padStart(2, "0")),
     orgId,
     invoiceId: invoices[i + 2].id,
-    claimNumber: `CLM-2026-${String(800 + i)}`,
+    claimNumber: `CLM-${new Date().getUTCFullYear()}-${String(800 + i)}`,
     insurer: insurers[(i + 1) % 4],
     amountCents: invoices[i + 2].totalCents,
     status: ["SUBMITTED", "APPROVED", "SUBMITTED", "DRAFT"][i % 4],
@@ -310,7 +359,7 @@ export function buildSeedState(): LifecareState {
     ["ColdChain Pharma", "Hauwa Aliyu", "dispatch@coldchain.ng", "+234 808 332 8800"],
     ["Hospital Essentials", "Tobi Adeleke", "hello@hospessentials.ng", "+234 809 554 2200"],
   ].map((row, i) => ({
-    id: `sup_${String(i + 1).padStart(2, "0")}`,
+    id: rowId("sup", String(i + 1).padStart(2, "0")),
     orgId,
     name: row[0],
     contact: row[1],
@@ -319,11 +368,11 @@ export function buildSeedState(): LifecareState {
     status: "ACTIVE",
   }));
 
-  const purchaseOrders = Array.from({ length: 8 }, (_, i) => ({
-    id: `po_${String(i + 1).padStart(2, "0")}`,
+  const purchaseOrders = Array.from({ length: includeDemo ? 8 : 0 }, (_, i) => ({
+    id: rowId("po", String(i + 1).padStart(2, "0")),
     orgId,
     supplierId: suppliers[i % suppliers.length].id,
-    poNumber: `PO-2026-${String(3100 + i)}`,
+    poNumber: `PO-${new Date().getUTCFullYear()}-${String(3100 + i)}`,
     status: ["APPROVED", "DRAFT", "APPROVED", "SUBMITTED"][i % 4],
     totalCents: (12 + i * 7) * 45_000,
     orderedAt: dayAgo(i + 2),
@@ -339,7 +388,7 @@ export function buildSeedState(): LifecareState {
     ["Data Migration — Legacy HIS", "MIGRATION", "sftp://legacy.ksatria.health", "CONNECTED"],
     ["Observability — OpenTelemetry", "DEVOPS", "https://otel.ksatria.health", "CONNECTED"],
   ].map((row, i) => ({
-    id: `int_${String(i + 1).padStart(2, "0")}`,
+    id: rowId("int", String(i + 1).padStart(2, "0")),
     orgId,
     name: row[0],
     type: row[1],
@@ -360,7 +409,7 @@ export function buildSeedState(): LifecareState {
     ["security.audit_retention_days", "365", "SECURITY"],
     ["realtime.heartbeat_seconds", "15", "IT_CORE"],
   ].map((row, i) => ({
-    id: `cfg_${String(i + 1).padStart(2, "0")}`,
+    id: rowId("cfg", String(i + 1).padStart(2, "0")),
     orgId,
     key: row[0],
     value: row[1],
@@ -368,17 +417,18 @@ export function buildSeedState(): LifecareState {
     updatedAt: dayAgo(i + 1),
   }));
 
-  const events = [
-    { domain: "clinical", module: "electronic-medical-record", action: "ADD_EMR_NOTE", entityType: "ClinicalRecord", entityId: "emr_01", summary: "Consultation note recorded for Adaeze Okafor", actor: "Dr. Amara Okafor", at: 2 },
-    { domain: "patient", module: "registration", action: "CREATE_VISIT", entityType: "Visit", entityId: "vis_001", summary: "New OPD visit VIS-5000 registered", actor: "Adaeze Eze", at: 5 },
-    { domain: "commercial", module: "cashier-patient-billing", action: "RECORD_PAYMENT", entityType: "Invoice", entityId: "inv_01", summary: "Payment posted to INV-2026-2100", actor: "Oluwaseun Alabi", at: 9 },
-    { domain: "clinical", module: "diagnostic-support", action: "RESULT_ORDER", entityType: "ClinicalOrder", entityId: "ord_03", summary: "Chest X-Ray result returned from LIS", actor: "LIS Bridge", at: 14 },
-    { domain: "patient", module: "bed-management", action: "ASSIGN_BED", entityType: "Bed", entityId: "bed_01", summary: "Bed 101-A assigned in General Ward A", actor: "Nurse Kemi Balogun", at: 21 },
-    { domain: "it-core", module: "lis-integration", action: "SYNC_INTEGRATION", entityType: "Integration", entityId: "int_01", summary: "LIS — LabCore heartbeat healthy", actor: "lifecare-core", at: 26 },
-    { domain: "patient", module: "online-registration", action: "BOOK_APPOINTMENT", entityType: "Appointment", entityId: "apt_01", summary: "Online appointment confirmed for General Medicine", actor: "Portal", at: 34 },
-    { domain: "commercial", module: "claim", action: "SUBMIT_CLAIM", entityType: "Claim", entityId: "clm_01", summary: "Claim CLM-2026-800 submitted to NHIA", actor: "Oluwaseun Alabi", at: 42 },
-  ].map((e, i) => ({
-    id: `evt_${String(i + 1).padStart(2, "0")}`,
+  const rawEvents = [
+    includeDemo && emrRecords[0] ? { domain: "clinical", module: "electronic-medical-record", action: "ADD_EMR_NOTE", entityType: "ClinicalRecord", entityId: emrRecords[0].id, summary: "Consultation note recorded for Adaeze Okafor", actor: "Dr. Amara Okafor", at: 2 } : null,
+    includeDemo && visits[0] ? { domain: "patient", module: "registration", action: "CREATE_VISIT", entityType: "Visit", entityId: visits[0].id, summary: `New OPD visit ${visits[0].visitNumber} registered`, actor: "Adaeze Eze", at: 5 } : null,
+    includeDemo && invoices[0] ? { domain: "commercial", module: "cashier-patient-billing", action: "RECORD_PAYMENT", entityType: "Invoice", entityId: invoices[0].id, summary: `Payment posted to ${invoices[0].invoiceNumber}`, actor: "Oluwaseun Alabi", at: 9 } : null,
+    includeDemo && clinicalOrders[2] ? { domain: "clinical", module: "diagnostic-support", action: "RESULT_ORDER", entityType: "ClinicalOrder", entityId: clinicalOrders[2].id, summary: "Chest X-Ray result returned from LIS", actor: "LIS Bridge", at: 14 } : null,
+    beds[0] ? { domain: "patient", module: "bed-management", action: "ASSIGN_BED", entityType: "Bed", entityId: beds[0].id, summary: `Bed 101-A ready in General Ward A at ${org.name}`, actor: "Nurse Kemi Balogun", at: 21 } : null,
+    integrations[0] ? { domain: "it-core", module: "lis-integration", action: "SYNC_INTEGRATION", entityType: "Integration", entityId: integrations[0].id, summary: `${integrations[0].name} heartbeat healthy`, actor: "lifecare-core", at: 26 } : null,
+    includeDemo && appointments[0] ? { domain: "patient", module: "online-registration", action: "BOOK_APPOINTMENT", entityType: "Appointment", entityId: appointments[0].id, summary: "Online appointment confirmed for General Medicine", actor: "Portal", at: 34 } : null,
+    includeDemo && claims[0] ? { domain: "commercial", module: "claim", action: "SUBMIT_CLAIM", entityType: "Claim", entityId: claims[0].id, summary: `${claims[0].claimNumber} submitted to ${claims[0].insurer}`, actor: "Oluwaseun Alabi", at: 42 } : null,
+  ].filter((e): e is NonNullable<typeof e> => e !== null);
+  const events = rawEvents.map((e, i) => ({
+    id: rowId("evt", String(i + 1).padStart(2, "0")),
     orgId,
     domain: e.domain as LifecareState["RealtimeEvent"][number]["domain"],
     module: e.module,
@@ -391,9 +441,9 @@ export function buildSeedState(): LifecareState {
   }));
 
   return {
-    Organization: [DEFAULT_ORG],
+    Organization: [org],
     Department: deptRows,
-    StaffUser: staff,
+    StaffUser: includeDemo ? staff : [],
     Patient: patients,
     Visit: visits,
     Bed: beds,

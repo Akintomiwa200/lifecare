@@ -1,8 +1,20 @@
 import { z } from "zod";
-import { adapter, getOrganization } from "@/lib/data/adapter";
+import { adapter, TABLES } from "@/lib/data/adapter";
+import { DEFAULT_ORG, normalizeOrganization } from "@/lib/data/seed-data";
+import { ensurePlatformBootstrap } from "@/lib/data/provisioning";
 import { emitRealtimeEvent } from "@/lib/realtime/event-bus";
 import { getModule } from "@/lib/domain/domains";
-import type { ActionResult, ActionType, RealtimeEvent, Snapshot } from "@/lib/domain/types";
+import type {
+  ActionResult,
+  ActionType,
+  LifecareState,
+  RealtimeEvent,
+  Snapshot,
+  TableName,
+} from "@/lib/domain/types";
+import { ACTION_PERMISSION, canPerformAction, tablesForRole } from "@/lib/auth/permissions";
+import { PERMISSION_LABELS } from "@/lib/auth/permissions";
+import { ROLE_LABELS, type AppRole } from "@/lib/auth/roles";
 import {
   addEmrNote,
   createOrder,
@@ -141,12 +153,49 @@ export const actionSchema = z.discriminatedUnion("type", [
 
 export type ActionInput = z.infer<typeof actionSchema>;
 
-export async function getSnapshot(): Promise<Snapshot> {
-  const [state, organization] = await Promise.all([
-    adapter.getState(),
-    getOrganization(),
-  ]);
-  return buildSnapshot(state, adapter.mode, organization);
+export type ActionContext = {
+  orgId: string;
+  actor: string;
+  role: AppRole;
+};
+
+/**
+ * Tenant-scoped snapshot. Every table is filtered by orgId; when role is given,
+ * tables not granted to that role are stripped before leaving the server.
+ */
+export async function getSnapshot(
+  orgId?: string | null,
+  role?: AppRole | null,
+): Promise<Snapshot> {
+  await ensurePlatformBootstrap();
+  const raw = await adapter.getState();
+  const orgs = raw.Organization.map((o) => normalizeOrganization(o));
+  const organization =
+    (orgId ? orgs.find((o) => o.id === orgId) : undefined) ??
+    orgs.find((o) => o.id === DEFAULT_ORG.id) ??
+    orgs[0] ??
+    DEFAULT_ORG;
+
+  const tenantState: LifecareState = { ...raw };
+  for (const table of TABLES) {
+    if (table === "Organization") {
+      tenantState.Organization = [organization];
+    } else {
+      const rows = raw[table] as { orgId: string }[];
+      (tenantState[table] as unknown) = rows.filter((r) => r.orgId === organization.id);
+    }
+  }
+
+  if (role) {
+    const allowed = new Set<TableName>(tablesForRole(role));
+    for (const table of TABLES) {
+      if (!allowed.has(table)) {
+        (tenantState[table] as unknown) = [];
+      }
+    }
+  }
+
+  return buildSnapshot(tenantState, adapter.mode, organization);
 }
 
 async function recordEvent(event: RealtimeEvent): Promise<RealtimeEvent> {
@@ -165,78 +214,114 @@ async function recordEvent(event: RealtimeEvent): Promise<RealtimeEvent> {
   return saved;
 }
 
-export async function executeAction(input: unknown): Promise<ActionResult> {
+export async function executeAction(input: unknown, context: ActionContext): Promise<ActionResult> {
+  const scopedSnapshot = () => getSnapshot(context.orgId, context.role);
+
+  if (!context?.orgId || !context?.role) {
+    return {
+      ok: false,
+      code: "UNAUTHORIZED",
+      message: "Authentication and hospital context are required.",
+      snapshot: await getSnapshot(DEFAULT_ORG.id, "CASHIER"),
+    };
+  }
+
   const parsed = actionSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
+      code: "INVALID_INPUT",
       message: parsed.error.issues[0]?.message ?? "Invalid action payload",
-      snapshot: await getSnapshot(),
+      snapshot: await scopedSnapshot(),
     };
   }
 
   const action = parsed.data;
+  if (!canPerformAction(context.role, action.type)) {
+    const needed = ACTION_PERMISSION[action.type];
+    return {
+      ok: false,
+      code: "FORBIDDEN",
+      message: `Your role (${ROLE_LABELS[context.role]}) is not permitted to perform "${PERMISSION_LABELS[needed]}".`,
+      snapshot: await scopedSnapshot(),
+    };
+  }
+
+  if (
+    action.type === "create_order" &&
+    context.role === "RADIOLOGIST" &&
+    action.orderType.toUpperCase() !== "RADIOLOGY"
+  ) {
+    return {
+      ok: false,
+      code: "FORBIDDEN",
+      message: "Radiologists may only create RADIOLOGY orders.",
+      snapshot: await scopedSnapshot(),
+    };
+  }
+
+  const ctx = { orgId: context.orgId, actor: context.actor, role: context.role };
   let event: RealtimeEvent;
 
   try {
     switch (action.type) {
       case "register_patient":
-        event = (await registerPatient(action)).event;
+        event = (await registerPatient(action, ctx)).event;
         break;
       case "create_visit":
-        event = (await createVisit(action)).event;
+        event = (await createVisit(action, ctx)).event;
         break;
       case "update_visit_status":
-        event = (await updateVisitStatus(action.visitId, action.status)).event;
+        event = (await updateVisitStatus(action.visitId, action.status, ctx)).event;
         break;
       case "assign_bed":
-        event = (await assignBed(action)).event;
+        event = (await assignBed(action, ctx)).event;
         break;
       case "release_bed":
-        event = (await releaseBed(action.bedId)).event;
+        event = (await releaseBed(action.bedId, ctx)).event;
         break;
       case "book_appointment":
-        event = (await bookAppointment(action)).event;
+        event = (await bookAppointment(action, ctx)).event;
         break;
       case "confirm_appointment":
-        event = (await confirmAppointment(action.appointmentId)).event;
+        event = (await confirmAppointment(action.appointmentId, ctx)).event;
         break;
       case "create_order":
-        event = (await createOrder(action)).event;
+        event = (await createOrder({ ...action, orderType: action.orderType.toUpperCase() }, ctx)).event;
         break;
       case "result_order":
-        event = (await resultOrder(action.orderId, action.result)).event;
+        event = (await resultOrder(action.orderId, action.result, ctx)).event;
         break;
       case "add_emr_note":
-        event = (await addEmrNote(action)).event;
+        event = (await addEmrNote(action, ctx)).event;
         break;
       case "adjust_inventory":
-        event = (await adjustInventory(action)).event;
+        event = (await adjustInventory(action, ctx)).event;
         break;
       case "create_invoice":
-        event = (await createInvoice(action)).event;
+        event = (await createInvoice(action, ctx)).event;
         break;
       case "record_payment":
-        event = (await recordPayment(action.invoiceId, action.amountCents)).event;
+        event = (await recordPayment(action.invoiceId, action.amountCents, ctx)).event;
         break;
       case "submit_claim":
-        event = (await submitClaim(action)).event;
+        event = (await submitClaim(action, ctx)).event;
         break;
       case "create_purchase_order":
-        event = (await createPurchaseOrder(action)).event;
+        event = (await createPurchaseOrder(action, ctx)).event;
         break;
       case "update_setting":
-        event = (await updateSetting(action.key, action.value)).event;
+        event = (await updateSetting(action.key, action.value, ctx)).event;
         break;
       case "sync_integration":
-        event = (await syncIntegration(action.integrationId)).event;
+        event = (await syncIntegration(action.integrationId, ctx)).event;
         break;
       default:
         throw new Error("Unsupported action");
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : "Action failed";
-    return { ok: false, message, snapshot: await getSnapshot() };
+    return { ok: false, code: "ACTION_FAILED", message, snapshot: await scopedSnapshot() };
   }
 
   const savedEvent = await recordEvent(event);
@@ -244,7 +329,7 @@ export async function executeAction(input: unknown): Promise<ActionResult> {
     ok: true,
     message: savedEvent.summary,
     event: savedEvent,
-    snapshot: await getSnapshot(),
+    snapshot: await scopedSnapshot(),
   };
 }
 

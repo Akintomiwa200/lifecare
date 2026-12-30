@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { db } from "@/prisma/db";
-import { buildSeedState, DEFAULT_ORG } from "./seed-data";
+import { buildSeedState, DEFAULT_ORG, normalizeOrganization } from "./seed-data";
 import type { AnyRow, LifecareState, TableName } from "../domain/types";
 
 export const TABLES: readonly TableName[] = [
@@ -41,6 +41,7 @@ const DATE_FIELDS = new Set([
   "orderedAt",
   "lastSeenAt",
   "lastSyncAt",
+  "subscriptionEndsAt",
 ]);
 
 function normalizeRow<T extends AnyRow>(row: unknown): T {
@@ -145,8 +146,12 @@ class MemoryAdapter implements DataAdapter {
     try {
       const raw = await readFile(DEMO_FILE, "utf8");
       const parsed = JSON.parse(raw) as LifecareState;
-      if (parsed.Patient?.length && parsed.Organization?.length) {
-        this.state = parsed;
+      if (parsed.Organization?.length) {
+        this.state = {
+          ...this.state,
+          ...parsed,
+          Organization: parsed.Organization.map((o) => normalizeOrganization(o)),
+        };
       }
     } catch {
       // First run: use the built-in seed.

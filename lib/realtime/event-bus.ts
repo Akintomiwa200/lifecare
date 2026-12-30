@@ -4,8 +4,26 @@ import type { RealtimeEvent } from "../domain/types";
 
 export const REALTIME_CHANNEL = "lifecare_events";
 
+export type RealtimeControlAction =
+  | "tenant_created"
+  | "tenant_updated"
+  | "access_changed"
+  | "session_revoked"
+  | "user_updated";
+
+export type RealtimeControl = {
+  id: string;
+  action: RealtimeControlAction;
+  orgId?: string | null;
+  userId?: string;
+  actor?: string;
+  message?: string;
+  at: string;
+};
+
 export type RealtimeMessage =
   | { type: "event"; event: RealtimeEvent }
+  | { type: "control"; control: RealtimeControl }
   | { type: "hello"; mode: "postgres" | "demo"; at: string }
   | { type: "heartbeat"; at: string };
 
@@ -36,11 +54,11 @@ class RealtimeBus {
   }
 
   broadcast(message: RealtimeMessage, source: "local" | "postgres" = "local") {
-    if (message.type === "event") {
-      const key = message.event.id;
+    if (message.type === "event" || message.type === "control") {
+      const key = message.type === "event" ? message.event.id : `ctrl:${message.control.id}`;
       if (this.seen.has(key)) return;
       this.seen.add(key);
-      if (this.seen.size > 1000) {
+      if (this.seen.size > 2000) {
         const first = this.seen.values().next().value;
         if (first) this.seen.delete(first);
       }
@@ -52,8 +70,8 @@ class RealtimeBus {
         this.listeners.delete(listener);
       }
     }
-    if (source === "local" && message.type === "event" && process.env.DATABASE_URL) {
-      void this.publishToPostgres(message.event);
+    if (source === "local" && (message.type === "event" || message.type === "control") && process.env.DATABASE_URL) {
+      void this.publishToPostgres(message);
     }
   }
 
@@ -73,8 +91,14 @@ class RealtimeBus {
       client.on("notification", (msg) => {
         if (msg.channel !== REALTIME_CHANNEL || !msg.payload) return;
         try {
-          const event = JSON.parse(msg.payload) as RealtimeEvent;
-          this.broadcast({ type: "event", event }, "postgres");
+          const parsed = JSON.parse(msg.payload) as
+            | RealtimeEvent
+            | { __lifecare: true; message: RealtimeMessage };
+          if ("__lifecare" in parsed && parsed.__lifecare) {
+            this.broadcast(parsed.message, "postgres");
+          } else {
+            this.broadcast({ type: "event", event: parsed as RealtimeEvent }, "postgres");
+          }
         } catch {
           // Ignore malformed notifications.
         }
@@ -113,7 +137,7 @@ class RealtimeBus {
     this.retryTimer.unref?.();
   }
 
-  private async publishToPostgres(event: RealtimeEvent) {
+  private async publishToPostgres(message: RealtimeMessage) {
     if (!process.env.DATABASE_URL) return;
     try {
       if (!this.publisherClient) {
@@ -127,7 +151,7 @@ class RealtimeBus {
       }
       await this.publisherClient.query("SELECT pg_notify($1, $2)", [
         REALTIME_CHANNEL,
-        JSON.stringify(event),
+        JSON.stringify({ __lifecare: true, message }),
       ]);
     } catch {
       this.publisherClient = null;
@@ -167,4 +191,15 @@ export function makeEvent(input: {
 
 export function emitRealtimeEvent(event: RealtimeEvent) {
   realtimeBus.broadcast({ type: "event", event });
+}
+
+export function emitControlMessage(input: Omit<RealtimeControl, "id" | "at">) {
+  realtimeBus.broadcast({
+    type: "control",
+    control: {
+      ...input,
+      id: crypto.randomUUID(),
+      at: new Date().toISOString(),
+    },
+  });
 }

@@ -1,14 +1,16 @@
-import { adapter, getOrganization } from "@/lib/data/adapter";
+import { adapter } from "@/lib/data/adapter";
 import { makeEvent } from "@/lib/realtime/event-bus";
 import type { Integration, RealtimeEvent } from "@/lib/domain/types";
+import { assertOrgEntity, requireTenantOrg, type DomainContext } from "./context";
 
 export async function updateSetting(
   key: string,
   value: string,
+  ctx: DomainContext,
 ): Promise<{ event: RealtimeEvent }> {
-  const org = await getOrganization();
+  const org = await requireTenantOrg(ctx);
   const settings = await adapter.all("ConfigSetting");
-  const existing = settings.find((s) => s.key === key);
+  const existing = settings.find((s) => s.key === key && s.orgId === org.id);
   if (existing) {
     await adapter.patch("ConfigSetting", existing.id, {
       value,
@@ -32,16 +34,18 @@ export async function updateSetting(
       entityType: "ConfigSetting",
       entityId: existing?.id ?? key,
       summary: `Setting ${key} updated to "${value}"`,
-      actor: "System Administrator",
+      actor: ctx.actor,
     }),
   };
 }
 
 export async function syncIntegration(
   integrationId: string,
+  ctx: DomainContext,
 ): Promise<{ integration: Integration; event: RealtimeEvent }> {
-  const org = await getOrganization();
-  const integration = await adapter.patch("Integration", integrationId, {
+  const org = await requireTenantOrg(ctx);
+  const current = await assertOrgEntity("Integration", integrationId, org.id);
+  const integration = await adapter.patch("Integration", current.id, {
     status: "CONNECTED",
     lastSyncAt: new Date().toISOString(),
   });
@@ -63,7 +67,7 @@ export async function syncIntegration(
       entityType: "Integration",
       entityId: integration.id,
       summary: `${integration.name} synchronized and healthy`,
-      actor: "lifecare-core",
+      actor: ctx.actor,
     }),
   };
 }

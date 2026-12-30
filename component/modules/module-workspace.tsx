@@ -1,12 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { DOMAINS, type ModuleDefinition } from "@/lib/domain/domains";
 import { formatDate, formatDateTime, formatMoney, titleCase } from "@/lib/utils/format";
 import type { ActionInput } from "@/service";
 import type { TableName } from "@/lib/domain/types";
+import { canAccessModule, canPerformAction, hasPermission, tablesForRole } from "@/lib/auth/permissions";
 import { useLifecare } from "../shared/live-provider";
 import { ActionForms } from "../dashboard/action-forms";
 import { ActivityFeed } from "../dashboard/activity-feed";
@@ -300,15 +301,43 @@ function columnsFor(
   }
 }
 
+function useTenantOptions(enabled: boolean): { id: string; name: string; code: string }[] {
+  const [options, setOptions] = useState<{ id: string; name: string; code: string }[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void fetch("/api/tenant/settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { tenants?: { organization: { id: string; name: string; code: string } }[] } | null) => {
+        if (active && data?.tenants) {
+          setOptions(data.tenants.map((t) => ({ id: t.organization.id, name: t.organization.name, code: t.organization.code })));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [enabled]);
+  return options;
+}
+
 export function ModuleWorkspace({ module }: { module: ModuleDefinition }) {
-  const { snapshot, runAction, busy, showToast } = useLifecare();
+  const { snapshot, viewer, runAction, busy, showToast, switchTenant } = useLifecare();
   const domain = DOMAINS.find((d) => d.id === module.domain)!;
-  const tables = Array.from(
+  const allowedTables = new Set(tablesForRole(viewer.role));
+  const tables = (Array.from(
     new Set([...module.tables, ...(EXTRA_TABLES[module.slug] ?? [])]),
-  ) as TableName[];
-  const presets = ACTION_PRESETS[module.slug];
+  ) as TableName[]).filter((t) => allowedTables.has(t));
+  const presets = (ACTION_PRESETS[module.slug] ?? []).filter((p) => canPerformAction(viewer.role, p));
+  const canSync = hasPermission(viewer.role, "integrations:manage");
+  const noTenantContext = viewer.isSuperAdmin && !viewer.activeOrgId;
+  const hospitalOptions = useTenantOptions(noTenantContext);
 
   async function quickSync() {
+    if (noTenantContext) {
+      showToast({ ok: false, message: "Select a hospital workspace first to sync integrations." });
+      return;
+    }
     const target = snapshot.state.Integration.find((i) => i.type !== "CONNECTED") ?? snapshot.state.Integration[0];
     if (!target) return;
     const result = await runAction({ type: "sync_integration", integrationId: target.id });
@@ -317,6 +346,29 @@ export function ModuleWorkspace({ module }: { module: ModuleDefinition }) {
 
   return (
     <div className="space-y-6">
+      {noTenantContext && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50 px-5 py-4">
+          <div>
+            <div className="text-xs font-bold text-violet-900">Platform Overview Mode — Select a Hospital Context</div>
+            <p className="mt-0.5 text-xs text-violet-700">
+              You are viewing Lifecare as the SaaS owner without a hospital selected. Choose a hospital to load its records and enable live actions.
+            </p>
+          </div>
+          <select
+            className="rounded-lg border border-violet-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
+            defaultValue=""
+            onChange={(e) => {
+              if (e.target.value) void switchTenant(e.target.value);
+            }}
+          >
+            <option value="">Choose a hospital…</option>
+            {hospitalOptions.map((o) => (
+              <option key={o.id} value={o.id}>{o.name} ({o.code})</option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4">
         <div className="flex items-center gap-3">
           <Link
@@ -338,9 +390,11 @@ export function ModuleWorkspace({ module }: { module: ModuleDefinition }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <SecondaryButton onClick={() => void quickSync()} disabled={busy}>
-            Sync Integration
-          </SecondaryButton>
+          {canSync && (
+            <SecondaryButton onClick={() => void quickSync()} disabled={busy || noTenantContext}>
+              Sync Integration
+            </SecondaryButton>
+          )}
           <Link
             href="/dashboard"
             className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
@@ -383,7 +437,7 @@ export function ModuleWorkspace({ module }: { module: ModuleDefinition }) {
       <Panel title="Related Modules" subtitle={`Other capabilities in ${domain.shortName}`}>
         <div className="flex flex-wrap gap-2">
           {domain.modules
-            .filter((m) => m.slug !== module.slug)
+            .filter((m) => m.slug !== module.slug && canAccessModule(viewer.role, m.slug))
             .map((m) => (
               <Link
                 key={m.slug}

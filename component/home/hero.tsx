@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Activity, ArrowRight, Building2, CalendarDays, ChevronDown, CircleUserRound, Play, Search, Sun } from "lucide-react";
+import { Activity, ArrowRight, CalendarDays, ChevronDown, CircleUserRound, Play, Search, Sun } from "lucide-react";
 import { SiteButton } from "./primitives";
 
 export function HeroSection({
@@ -17,7 +17,7 @@ export function HeroSection({
   preview?: ReactNode;
   className?: string;
 }) {
-  return <section className={`relative isolate overflow-hidden bg-[#dff5f3] px-4 pb-0 pt-10 sm:px-8 sm:pt-14 ${className}`}>
+  return <section className={`relative isolate overflow-hidden bg-[#dff5f3] px-4 pb-0 pt-[120px] sm:px-8 sm:pt-[136px] ${className}`}>
     <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_42%,rgba(255,255,255,0.94)_0%,rgba(240,251,249,0.78)_34%,rgba(166,222,223,0.75)_100%)]" />
     <div className="absolute inset-0 -z-10 opacity-40" style={{ backgroundImage: "linear-gradient(90deg, transparent 49.7%, rgba(255,255,255,.8) 50%, transparent 50.3%)", backgroundSize: "84px 100%" }} />
     <div className="mx-auto max-w-6xl text-center"><h1 className="mx-auto max-w-4xl text-[2.65rem] font-semibold leading-[1.05] tracking-[-0.055em] text-[#30343a] sm:text-6xl lg:text-[4.1rem]">{title}</h1>{description && <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">{description}</p>}{(primaryAction || secondaryAction) && <div className="mt-6 flex flex-wrap justify-center gap-3">{primaryAction && <SiteButton href={primaryAction.href} size="sm">{primaryAction.label}<ArrowRight size={14} /></SiteButton>}{secondaryAction && <SiteButton href={secondaryAction.href} size="sm" variant="secondary"><Play size={12} />{secondaryAction.label}</SiteButton>}</div>}</div>
