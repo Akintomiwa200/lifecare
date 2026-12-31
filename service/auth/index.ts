@@ -697,6 +697,71 @@ export async function verifyLoginCode(input: {
   };
 }
 
+export async function loginWithGoogleProfile(profile: {
+  email: string;
+  emailVerified: boolean;
+  name: string;
+}): Promise<{ redirectTo: string; role: AppRole; message: string }> {
+  await ensurePlatformBootstrap();
+  const email = normalizeEmail(profile.email);
+  if (!profile.emailVerified || !isValidEmail(email)) {
+    throw new AuthFlowError(
+      "Your Google account email must be verified to sign in to Lifecare.",
+      403,
+      "GOOGLE_UNVERIFIED_EMAIL",
+    );
+  }
+
+  const user = await authStore.getUserByEmail(email);
+  if (!user) {
+    throw new AuthFlowError(
+      `No Lifecare account is registered for ${email}. Create a hospital workspace or join your hospital staff first.`,
+      404,
+      "GOOGLE_NO_ACCOUNT",
+    );
+  }
+
+  assertUserCanAuthenticate(user);
+  if (user.role !== "SUPER_ADMIN" && user.orgId) {
+    const orgs = await adapter.all("Organization");
+    const raw = orgs.find((o) => o.id === user.orgId);
+    assertOrgAccessible(raw ? normalizeOrganization(raw) : undefined);
+  }
+
+  const now = new Date().toISOString();
+  await establishSession(user);
+  if (!user.emailVerifiedAt) {
+    await authStore.updateUser(user.id, { emailVerifiedAt: now });
+  }
+  if (user.staffUserId) {
+    await adapter.patch("StaffUser", user.staffUserId, { lastSeenAt: now });
+  }
+
+  await recordPlatformEvent({
+    orgId: user.orgId ?? "platform",
+    module: "security",
+    action: "LOGIN_GOOGLE",
+    summary: `${user.name} signed in with Google (${ROLE_LABELS[user.role]})`,
+    actor: user.email,
+    entityType: "AuthUser",
+    entityId: user.id,
+  });
+
+  emitControlMessage({
+    action: "user_updated",
+    orgId: user.orgId,
+    userId: user.id,
+    actor: user.email,
+    message: `${user.name} signed in with Google`,
+  });
+
+  return {
+    redirectTo: "/dashboard",
+    role: user.role,
+    message: `Welcome back, ${user.name}.`,
+  };
+}
+
 // ── Forgot / Reset password ──────────────────────────────────────────────────
 
 export async function forgotPassword(input: { identifier: string }): Promise<

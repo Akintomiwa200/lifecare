@@ -26,7 +26,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - GitHub community templates: `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`, `.github/ISSUE_TEMPLATE/config.yml`, and `.github/PULL_REQUEST_TEMPLATE.md` with multi-tenancy/RBAC/security checklists.
 - `package.json` `typecheck` script (`tsc --noEmit`) and explicit `"license": "UNLICENSED"` metadata.
 
+### Removed
+- Removed the collapsible **"Demo accounts (click to fill credentials)"** panel (and its `DEMO_ACCOUNTS` constant / `showDemo` state) from the `/login` UI (`component/auth/login-form.tsx`) so demo credentials are no longer displayed on the sign-in screen. Demo credentials remain documented in `README.md` for local testing.
+
 ### Fixed
+- Tenant data provisioning (`provisionTenantData` in `lib/data/provisioning.ts`) now stamps every inserted row with `orgId: org.id` (`{ ...copy, orgId: org.id }`). Previously `orgId` was deleted from the template copy without being set on insert, leaving provisioned `MPH-ABUJA`, `SMH-PHC`, and newly created hospital rows without `orgId` (invisible to `getSnapshot` org filters, repeatedly re-provisioned on each process bootstrap, and violating Postgres `orgId` NOT NULL constraints).
 - `.gitattributes` `linguist-generated` paths updated from stale `src/prisma/...` locations to the actual `prisma/contract.json` and `prisma/contract.d.ts` paths.
 
 ---
@@ -69,7 +73,8 @@ Initial multi-tenant SaaS and real-time RBAC release built on the Ksatria Lifeca
   - `POST /api/account/password` (change password while keeping current session, revoking others)
 - **httpOnly session cookies** (`lifecare_session`) with `sameSite: "lax"`, `secure` in production, 7-day expiry, and SHA-256 hashed tokens stored in `AuthSession` with `revokedAt`, `activeOrgId`, `userAgent`, and `ipAddress`.
 - **Staff onboarding by hospital join code** supporting self-selected `SELF_SIGNUP_ROLES` only, with automatic activation when `org.autoApproveStaff` is `true` and `PENDING` status (no session, `403 PENDING_APPROVAL` on login) when `autoApproveStaff` is `false`.
-- **Auth UI pages** under `app/(auth)/`: `/login` (password + OTP tabs, demo quick-fill), `/signup` (hospital/staff tabs, email+SMS delivery badges, dev code banner, 60s countdown), and `/forgot-password` (request + reset flow), plus landing-page navbar **Log in** and **Sign up** links.
+- **Auth UI pages** under `app/(auth)/`: `/login` (email + password sign-in and Google Sign-In button), `/signup` (hospital/staff tabs, email+SMS delivery badges, dev code banner, 60s countdown), and `/forgot-password` (request + reset flow), plus landing-page navbar **Log in** and **Sign up** links. (OTP sign-in is also available programmatically via `/api/auth/login-code`.)
+- **Google Sign-In (OAuth 2.0 + OpenID Connect with PKCE)** via `lib/auth/google.ts` and `app/api/auth/google/route.ts` + `callback/route.ts`: `state` (timing-safe compare), PKCE `S256` challenge, and `nonce` stored in short-lived httpOnly cookie `lifecare_google_oauth` (10 min), ID-token `aud`/`nonce`/`iss` checks plus OIDC `userinfo` profile fetch. Signs in existing `AuthUser` accounts with a verified Google email (`loginWithGoogleProfile`); unknown emails are routed to `/signup` (`GOOGLE_NO_ACCOUNT`) rather than auto-provisioned. Env vars: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, optional `GOOGLE_REDIRECT_URI`.
 
 #### Real-Time RBAC (10 Roles, 19 Permissions)
 - **Role and permission model** (`lib/auth/roles.ts`, `lib/auth/permissions.ts`):
@@ -77,7 +82,7 @@ Initial multi-tenant SaaS and real-time RBAC release built on the Ksatria Lifeca
   - 19 permissions (`platform:manage`, `tenant:manage`, `users:manage`, `roles:view`, `audit:view`, and 14 clinical/operational/financial action permissions)
 - **Role-based table visibility (`ROLE_TABLES` / `tablesForRole`)** stripping disallowed tables from `tenantState` **before** `buildSnapshot()` so KPIs, charts, and tables cannot leak revenue or clinical aggregates.
 - **Role-based module access (`ROLE_MODULES`)** gating sidebar module groups, executive dashboard domain/module cards, related-module links, and server page access on `/modules/[domain]/[slug]` (redirecting unauthorized visitors to `/dashboard`).
-- **Action-level RBAC (`ACTION_PERMISSION` + `canPerformAction` + `canResultOrderType`)** enforced in both UI action forms (`action-forms.tsx`, `module-workspace.tsx`) and `service/actions/index.ts` (`POST /api/actions` returns `403 FORBIDDEN`).
+- **Action-level RBAC (`ACTION_PERMISSION` + `canPerformAction` + `canResultOrderType`)** enforced in both UI action forms (`action-forms.tsx`, `module-workspace.tsx`) and `service/actions` + domain services (`POST /api/actions` returns `403 FORBIDDEN` for permission denials and `400 ACTION_FAILED` for order-type scope denials).
 - **Fine-grained clinical scoping**: Lab Technicians result `LAB` orders only, Radiologists create/result `RADIOLOGY` orders only, Pharmacists result/dispense `PHARMACY` orders only.
 - **Permission-gated dashboard child pages**: `/dashboard/staff` (staff directory, invites, join code, pending approvals), `/dashboard/roles` (interactive RBAC matrix), `/dashboard/settings` (hospital settings + plan controls for Super Admin), `/dashboard/audit` (scoped audit trail), and `/dashboard/account` (profile and password change).
 - **Role-aware sidebar and top bar** (`lib/auth/navigation.ts` `getSidebarSections`, `getAllowedDomainGroups`, `DashboardShell`, `AppShell`) that adapt live to the current `Viewer`.

@@ -13,6 +13,15 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
   const sp = await searchParams;
   const initialMode = sp.mode === "staff" ? "staff" : "hospital";
   const initialCode = typeof sp.code === "string" ? sp.code : "";
+  const initialEmail = typeof sp.email === "string" ? sp.email : "";
+  const googleNoAccount = sp.google === "no_account";
 
-  return <SignupForm initialMode={initialMode} initialCode={initialCode} />;
+  return (
+    <SignupForm
+      initialMode={initialMode}
+      initialCode={initialCode}
+      initialEmail={initialEmail}
+      googleNoAccount={googleNoAccount}
+    />
+  );
 }

@@ -3,56 +3,84 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Mail } from "lucide-react";
 import { safeRedirectPath } from "@/lib/auth/format";
 import {
-  authInputClass,
-  CodeInput,
-  DeliveryReportPanel,
+  AuthDivider,
+  AuthLogoMark,
   ErrorBanner,
+  IconInput,
   InfoBanner,
   PasswordInput,
   PrimarySubmit,
-  useCountdown,
-  type DeliveryReportData,
 } from "./auth-shared";
 
-const DEMO_ACCOUNTS = [
-  { label: "Super Admin (SaaS Owner)", email: "superadmin@lifecare.health", password: "SuperAdmin@2026" },
-  { label: "Hospital Admin — Ksatria", email: "admin@ksatria.health", password: "Hospital@2026" },
-  { label: "Hospital Admin — MediPrime", email: "admin@mediprime.health", password: "Hospital@2026" },
-  { label: "Doctor (Ksatria)", email: "doctor@ksatria.health", password: "Demo@2026" },
-  { label: "Nurse (Ksatria)", email: "nurse@ksatria.health", password: "Demo@2026" },
-  { label: "Pharmacist (Ksatria)", email: "pharmacist@ksatria.health", password: "Demo@2026" },
-  { label: "Lab Technician (Ksatria)", email: "lab@ksatria.health", password: "Demo@2026" },
-  { label: "Radiologist (Ksatria)", email: "radiology@ksatria.health", password: "Demo@2026" },
-  { label: "Receptionist (Ksatria)", email: "reception@ksatria.health", password: "Demo@2026" },
-  { label: "Cashier (Ksatria)", email: "cashier@ksatria.health", password: "Demo@2026" },
-  { label: "Accountant (Ksatria)", email: "accountant@ksatria.health", password: "Demo@2026" },
-];
+function formatOAuthError(oauthError?: string, notice?: string): string | null {
+  switch (oauthError) {
+    case "google_not_configured":
+      return "Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env and authorize /api/auth/google/callback in Google Cloud Console.";
+    case "google_cancelled":
+      return "Google sign-in was cancelled.";
+    case "google_invalid_state":
+      return "Google sign-in session expired or could not be verified. Please try again.";
+    case "google_auth_denied":
+      return notice ?? "Your Google account could not be signed in.";
+    case "google_failed":
+      return "Could not complete Google sign-in. Please try again.";
+    default:
+      return null;
+  }
+}
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+      />
+    </svg>
+  );
+}
 
 export function LoginForm({
   nextPath,
   notice,
   reason,
+  oauthError,
 }: {
   nextPath?: string;
   notice?: string;
   reason?: string;
+  oauthError?: string;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"password" | "code">("password");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [report, setReport] = useState<DeliveryReportData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(notice ?? (reason === "session_revoked" ? "Your session was ended. Please sign in again." : null));
+  const [error, setError] = useState<string | null>(() => formatOAuthError(oauthError, notice));
+  const [info] = useState<string | null>(
+    oauthError
+      ? null
+      : (notice ?? (reason === "session_revoked" ? "Your session was ended. Please sign in again." : null)),
+  );
   const [loading, setLoading] = useState(false);
-  const [showDemo, setShowDemo] = useState(false);
-  const cooldown = useCountdown(0);
 
   const destination = safeRedirectPath(nextPath, "/dashboard");
+  const googleHref = nextPath
+    ? `/api/auth/google?next=${encodeURIComponent(destination)}`
+    : "/api/auth/google";
 
   async function handlePasswordLogin(e: FormEvent) {
     e.preventDefault();
@@ -78,217 +106,85 @@ export function LoginForm({
     }
   }
 
-  async function requestOtp() {
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/login-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "request", identifier }),
-      });
-      const data = (await res.json()) as DeliveryReportData & { ok?: boolean; generic?: boolean };
-      if (!res.ok || !data.ok) {
-        setError(data.message ?? "Could not send sign-in code.");
-        return;
-      }
-      setOtpSent(true);
-      if (data.generic) {
-        setReport(null);
-        setInfo(data.message ?? "If an account matches, a code has been sent.");
-      } else {
-        setReport(data);
-        setInfo(null);
-        cooldown.setSeconds(data.resendAfterSeconds ?? 60);
-      }
-    } catch {
-      setError("Network error while requesting code.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleVerifyOtp(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth/login-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "verify", identifier, code }),
-      });
-      const data = (await res.json()) as { ok?: boolean; message?: string; redirectTo?: string };
-      if (!res.ok || !data.ok) {
-        setError(data.message ?? "Invalid or expired code.");
-        return;
-      }
-      router.push(nextPath ? destination : (data.redirectTo ?? destination));
-      router.refresh();
-    } catch {
-      setError("Network error — please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
-    <div className="w-full max-w-lg space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_20px_50px_rgba(13,148,136,0.08)] sm:p-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Sign in to Lifecare</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Access your hospital workspace — menus, modules and permissions adapt to your role in real time.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-        <button
-          type="button"
-          onClick={() => {
-            setTab("password");
-            setError(null);
-          }}
-          className={`rounded-lg py-2 text-xs font-semibold transition ${
-            tab === "password" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          Password
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab("code");
-            setError(null);
-          }}
-          className={`rounded-lg py-2 text-xs font-semibold transition ${
-            tab === "code" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          Email + SMS Code
-        </button>
+    <div className="w-full space-y-6">
+      {/* Elevated logo mark + crisp header */}
+      <div className="space-y-4">
+        <AuthLogoMark />
+        <div>
+          <h1 className="text-[1.95rem] font-bold leading-tight tracking-[-0.03em] text-slate-950">
+            Welcome Back
+          </h1>
+          <p className="mt-1.5 text-[14px] text-slate-500">
+            Sign in to access your hospital workspace
+          </p>
+        </div>
       </div>
 
       <ErrorBanner message={error} />
       <InfoBanner message={info} />
 
-      {tab === "password" ? (
-        <form onSubmit={(e) => void handlePasswordLogin(e)} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">Email or phone number</label>
-            <input
-              type="text"
-              required
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="you@hospital.org or +2348031234567"
-              autoComplete="username"
-              className={authInputClass}
-            />
-          </div>
-          <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700">Password</label>
-              <Link href="/forgot-password" className="text-xs font-semibold text-teal-700 hover:text-teal-800">
-                Forgot password?
-              </Link>
-            </div>
-            <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
-          </div>
-          <PrimarySubmit loading={loading}>Sign in</PrimarySubmit>
-        </form>
-      ) : (
-        <div className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Account email or phone number
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={identifier}
-                disabled={otpSent}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="admin@ksatria.health"
-                className={authInputClass}
-              />
-              <button
-                type="button"
-                disabled={loading || !identifier || cooldown.seconds > 0}
-                onClick={() => void requestOtp()}
-                className="shrink-0 rounded-xl bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-              >
-                {otpSent ? (cooldown.seconds > 0 ? `Resend (${cooldown.seconds}s)` : "Resend") : "Send code"}
-              </button>
-            </div>
-            {otpSent && (
-              <button
-                type="button"
-                onClick={() => {
-                  setOtpSent(false);
-                  setReport(null);
-                  setCode("");
-                }}
-                className="mt-1.5 text-[11px] font-semibold text-teal-700 hover:underline"
-              >
-                Use a different account
-              </button>
-            )}
-          </div>
-
-          {report && <DeliveryReportPanel report={report} />}
-
-          {otpSent && (
-            <form onSubmit={(e) => void handleVerifyOtp(e)} className="space-y-4">
-              <CodeInput value={code} onChange={setCode} />
-              <PrimarySubmit loading={loading} disabled={code.length !== 6}>
-                Verify & Sign in
-              </PrimarySubmit>
-            </form>
-          )}
+      <form onSubmit={(e) => void handlePasswordLogin(e)} className="space-y-4">
+        <div className="space-y-1.5">
+          <label className="block text-xs font-medium text-slate-700">Email</label>
+          <IconInput
+            icon={<Mail size={16} strokeWidth={1.9} />}
+            type="text"
+            required
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="you@hospital.org"
+            autoComplete="username"
+          />
         </div>
-      )}
 
-      <div className="flex items-center justify-between border-t border-slate-100 pt-4 text-xs">
-        <span className="text-slate-500">New to Lifecare?</span>
-        <div className="flex items-center gap-4">
-          <Link href="/signup?mode=staff" className="font-semibold text-slate-700 hover:text-teal-700">
+        <div className="space-y-1.5">
+          <label className="block text-xs font-medium text-slate-700">Password</label>
+          <PasswordInput
+            value={password}
+            onChange={setPassword}
+            autoComplete="current-password"
+            placeholder="••••••••"
+          />
+        </div>
+
+        <div className="flex items-center justify-end pt-0.5">
+          <Link
+            href="/forgot-password"
+            className="text-xs font-medium text-slate-600 transition hover:text-teal-700"
+          >
+            Forgot Password?
+          </Link>
+        </div>
+
+        <div className="pt-1">
+          <PrimarySubmit loading={loading}>Sign In</PrimarySubmit>
+        </div>
+      </form>
+
+      <AuthDivider label="Or Continue With" />
+
+      <a
+        href={googleHref}
+        className="flex w-full items-center justify-center gap-2.5 rounded-full border border-slate-200/75 bg-white/95 px-5 py-3 text-sm font-semibold text-slate-800 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition hover:border-slate-300 hover:bg-white"
+      >
+        <GoogleIcon />
+        <span>Sign in With Google</span>
+      </a>
+
+      <div className="space-y-1.5 text-center text-xs text-slate-500">
+        <p>
+          Don&apos;t have an account?{" "}
+          <Link href="/signup" className="font-semibold text-slate-900 transition hover:text-teal-700">
+            Sign up
+          </Link>
+        </p>
+        <p className="text-[11px] text-slate-400">
+          Have a hospital join code?{" "}
+          <Link href="/signup?mode=staff" className="font-medium text-teal-700 hover:underline">
             Join hospital staff
           </Link>
-          <Link href="/signup" className="font-semibold text-teal-700 hover:text-teal-800">
-            Register hospital →
-          </Link>
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-        <button
-          type="button"
-          onClick={() => setShowDemo((s) => !s)}
-          className="flex w-full items-center justify-between text-left text-xs font-semibold text-slate-700"
-        >
-          <span>Demo accounts (click to fill credentials)</span>
-          <span className="text-slate-400">{showDemo ? "−" : "+"}</span>
-        </button>
-        {showDemo && (
-          <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            {DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                onClick={() => {
-                  setTab("password");
-                  setIdentifier(acc.email);
-                  setPassword(acc.password);
-                  setError(null);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-left hover:border-teal-300 hover:bg-teal-50"
-              >
-                <div className="text-[11px] font-semibold text-slate-800">{acc.label}</div>
-                <div className="truncate text-[10px] text-slate-500">{acc.email}</div>
-              </button>
-            ))}
-          </div>
-        )}
+        </p>
       </div>
     </div>
   );

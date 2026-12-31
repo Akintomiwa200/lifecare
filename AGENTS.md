@@ -92,7 +92,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 1. Edit `prisma/contract.prisma` (tenant-owned models carry `orgId` and appropriate indexes).
 2. Run `pnpm contract:emit` to regenerate `contract.json` and `contract.d.ts`.
 3. Sync local DB (`pnpm db:init` on fresh DB, `pnpm db:update` on existing DB, `pnpm db:verify`); for managed production changes use `pnpm prisma migration plan --name <name>` + `pnpm prisma db migrate`.
-4. If adding a snapshot domain model, update `LifecareState`/`TABLES` (`lib/domain/types.ts`, `lib/data/adapter.ts`), `ROLE_TABLES`, seed/provisioning (`lib/data/seed-data.ts`, `lib/data/provisioning.ts` `INSERT_ORDER` & `FK_MAP`), and `scripts/seed.ts`. Keep auth tables in `AuthStore` (`lib/auth/store.ts`), outside `LifecareState`.
+4. If adding a snapshot domain model, update `TableName`/`TableRowMap` (`lib/domain/types.ts`), `TABLES` (`lib/data/adapter.ts`), `ROLE_TABLES` (`lib/auth/permissions.ts`), seed/provisioning (`lib/data/seed-data.ts`, `lib/data/provisioning.ts` `INSERT_ORDER` & `FK_MAP`), and `scripts/seed.ts`. Keep auth tables in `AuthStore` (`lib/auth/store.ts`), outside `LifecareState`.
 
 ## Environment & Local Workflow Notes
 

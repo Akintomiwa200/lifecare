@@ -1,5 +1,3 @@
-# Prisma 8 generated contract artifacts and migration snapshots
+# Prisma 8 emitted contract artifacts (regenerate with `pnpm contract:emit`, never hand-edit)
 prisma/contract.json linguist-generated
 prisma/contract.d.ts linguist-generated
-migrations/snapshots/**/contract.json linguist-generated
-migrations/snapshots/**/contract.d.ts linguist-generated

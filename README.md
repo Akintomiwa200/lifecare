@@ -31,6 +31,7 @@
 - [Environment Variables](#environment-variables)
 - [Configuring Email and SMS Delivery](#configuring-email-and-sms-delivery)
 - [Authentication and Security Model](#authentication-and-security-model)
+  - [Google Sign-In (OAuth 2.0 + PKCE)](#google-sign-in-oauth-20--pkce)
 - [Pages and Navigation](#pages-and-navigation)
 - [API Reference](#api-reference)
 - [Real-Time Event Streaming](#real-time-event-streaming)
@@ -210,7 +211,7 @@ Lifecare ships **29 role-gated modules** across **4 domains**, served at `/modul
 | IT Core | `it-core` | 8 | `analytics`, `configuration`, `security`, `data-migration`, `dev-ops`, `financial-integration`, `lis-integration`, `ris-integration` |
 | Commercial | `commercial` | 5 | `purchasing`, `cashier-patient-billing`, `claim`, `tariff-management`, `dashboard` |
 
-Access to a module requires both an authenticated session and `moduleSlug` membership in `ROLE_MODULES[viewer.role]` (enforced in `app/modules/[domain]/[slug]/page.tsx`, which redirects unauthorized users to `/dashboard`).
+Access to a module requires both an authenticated session and `moduleSlug` membership in `ROLE_MODULES[viewer.role]` (enforced in `app/modules/[domain]/[slug]/page.tsx`: unknown slugs or mismatched `<domain>` segments return **`404` (`notFound()`)**, and authenticated users without module access are **redirected to `/dashboard`**).
 
 ---
 
@@ -260,7 +261,7 @@ Open **http://localhost:3000**. On the first request that triggers `ensurePlatfo
 | **Staff — Nurse (MediPrime)** | `nurse@mediprime.health` | `Demo@2026` | `MPH-ABUJA` |
 | **Manual-Approval Hospital** | *(signup with code)* | *your choice* | `SMH-PHC` (St. Mary General & Maternity Hospital, Port Harcourt) runs on `STARTER` ($99, 30 seats), `autoApproveStaff: false`, and a 12-day-remaining `TRIAL` — ideal for testing manual staff approval |
 
-The login form includes **one-click demo account quick-fill** buttons for convenience during development.
+> **Note:** The login UI intentionally does **not** display demo credentials or quick-fill buttons — copy the email and password from the table above (or from your password manager) when signing in locally.
 
 ### PostgreSQL Mode with Docker
 
@@ -278,7 +279,7 @@ docker compose up -d
 pnpm contract:emit
 pnpm db:init        # bootstrap a brand-new empty database (or use `pnpm db:update` to sync an existing schema)
 pnpm db:verify      # optional: verify live schema matches contract signature
-pnpm db:seed        # idempotent: seeds KSH-LAGOS + demo staff + Super Admin/bootstrap accounts
+pnpm db:seed        # idempotent: seeds KSH-LAGOS + ensures all 3 demo hospitals, demo staff & Super Admin
 
 # 4. Start the app
 pnpm dev
@@ -297,8 +298,16 @@ Copy `.env.example` to `.env`. `.env` and `.lifecare/` are both gitignored; `.en
 | Variable | Default | Description |
 | --- | --- | --- |
 | `DATABASE_URL` | `""` (unset) | PostgreSQL connection string. Unset selects the file-backed demo adapter and in-memory/file auth store. |
-| `AUTH_SECRET` | `lifecare-local-dev-secret-change-in-production` | HMAC-SHA256 key for hashing verification codes. Must be **at least 16 characters** to be treated as non-weak. Set **32+ random bytes** in production — missing/short secrets trigger a one-time production warning and fall back to the non-empty value or the built-in dev default. |
-| `APP_URL` | `http://localhost:3000` | Public base URL used in invitation and sign-in email links. |
+| `AUTH_SECRET` | `.env.example`: `lifecare-local-dev-secret-change-me-in-production-32chars`<br/>Code fallback (if unset): `lifecare-local-dev-secret-change-in-production` | HMAC-SHA256 key for hashing verification codes. Values with **length < 16** trigger a one-time production warning and fall back to the non-empty value or the built-in dev fallback. Set **32+ random bytes** in production. |
+| `APP_URL` | `http://localhost:3000` | Public base URL used in invitation/sign-in email links, and as the canonical origin in production for OAuth callbacks and email links (`resolveAppOrigin`). |
+
+### Google Sign-In (OAuth 2.0 / OpenID Connect)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | `""` (unset) | OAuth 2.0 Client ID from Google Cloud Console. Both ID and secret must be non-empty for Google Sign-In to be enabled. |
+| `GOOGLE_CLIENT_SECRET` | `""` (unset) | OAuth 2.0 Client Secret. Never expose to the browser. |
+| `GOOGLE_REDIRECT_URI` | `<origin>/api/auth/google/callback` | Optional explicit redirect URI override. If unset, derived from the request origin (`${origin}/api/auth/google/callback`). Add this exact URI to **Authorized redirect URIs** in Google Cloud Console. |
 
 ### Bootstrap and Demo Accounts
 
@@ -409,6 +418,16 @@ Every code-issuance endpoint returns a delivery report with per-channel status:
   - `PENDING` — staff when `org.autoApproveStaff === false`. Identity is verified, but no session is issued (`pendingApproval: true`, `redirectTo: "/login"`), and login attempts return `403 PENDING_APPROVAL` until a Hospital Admin or Super Admin approves the account (`PATCH /api/platform/users/[id]` with `{ status: "ACTIVE" }`).
   - `SUSPENDED` — disabled by an administrator; login returns `403 USER_SUSPENDED` and active sessions are revoked.
 
+### Google Sign-In (OAuth 2.0 + PKCE)
+
+The `/login` page includes a **Google** button (`Or Continue With` divider) alongside email/password sign-in. It implements the OAuth 2.0 Authorization Code flow with **PKCE (`S256`)**, `state`, and OpenID Connect `nonce` (`lib/auth/google.ts`):
+
+1. **Start (`GET /api/auth/google?next=...`):** if `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is missing, redirects to `/login?error=google_not_configured`. Otherwise creates a 10-minute transaction (`state`, `codeVerifier`, `nonce`, sanitized `nextPath`, `redirectUri`) in the httpOnly cookie `lifecare_google_oauth` and redirects to `https://accounts.google.com/o/oauth2/v2/auth` (`scope=openid email profile`, `prompt=select_account`).
+2. **Callback (`GET /api/auth/google/callback`):** immediately clears `lifecare_google_oauth`, verifies `state` via `timingSafeEqual`, exchanges the code at Google's token endpoint with the PKCE verifier, checks `id_token` claims (`aud`, `nonce`, `iss`), and fetches `https://openidconnect.googleapis.com/v1/userinfo`.
+3. **Account matching (`loginWithGoogleProfile`):** requires Google's `email_verified === true` and an **existing `AuthUser`** with that email — Google Sign-In **never** creates new users. If no account exists (`GOOGLE_NO_ACCOUNT`), the user is redirected to `/signup?google=no_account&email=<email>`. `PENDING` (`PENDING_APPROVAL`), `SUSPENDED` (`USER_SUSPENDED`), and suspended/inactive tenant (`TENANT_SUSPENDED`) rules are enforced identically to password login.
+4. **Success:** establishes a standard `lifecare_session` session cookie, stamps `emailVerifiedAt` if missing, logs a `LOGIN_GOOGLE` platform audit event, broadcasts `user_updated`, and redirects to the safe `next` path (defaults to `/dashboard`).
+5. **Failure redirects** land on `/login?error=<code>` with codes `google_not_configured`, `google_cancelled`, `google_invalid_state`, `google_auth_denied` (with `message`), or `google_failed`, which the login form renders in its error banner.
+
 ---
 
 ## Pages and Navigation
@@ -418,7 +437,7 @@ Every code-issuance endpoint returns a delivery report with per-channel status:
 | Route | Description |
 | --- | --- |
 | `/` | Marketing landing page with floating navbar, hero, features, pricing CTA, and footer. Navbar links to `/login` and `/signup`. |
-| `/login` | Sign in with email/phone + password, or request/verify an email + SMS sign-in code. Supports `?next=` redirect (validated internally), `?reason=session_revoked`, and demo quick-fill. |
+| `/login` | Sign in with email + password, or click **Google** to sign in with Google OAuth (PKCE). Supports `?next=` redirect (validated: must start with single `/`), `?reason=session_revoked` (info banner), `?message=...` (notice banner), and `?error=<google_error_code>` from OAuth callbacks. Already-signed-in visitors are redirected to `next` or `/dashboard`. Does **not** display demo credentials/quick-fill, and does not have an OTP tab in the UI (OTP login is available via `/api/auth/login-code`). |
 | `/signup` | Tabs for **Hospital Signup** (new tenant + admin) and **Staff Signup** (join existing hospital by code + role selection). Includes email+SMS verification step, delivery badges, and dev code banner. |
 | `/forgot-password` | Request password reset code to email + SMS and set a new password. |
 
@@ -431,13 +450,17 @@ Every code-issuance endpoint returns a delivery report with per-channel status:
 | `/dashboard/subscriptions` | `platform:manage` or `tenant:manage` | Plan tiers, MRR, trial end dates. Hospital Admins see read-only plan info + link/contact guidance; Super Admin edits billing fields. |
 | `/dashboard/users` | `platform:manage` (Super Admin) | Global cross-tenant user list, role/status editing, staff provisioning. |
 | `/dashboard/staff` | `users:manage` (Hospital Admin or Super Admin in hospital context) | Hospital staff directory, pending approvals (`PENDING` → `ACTIVE`), invite staff, hospital join code card, `autoApproveStaff` toggle. |
-| `/dashboard/roles` | `roles:view` (admins) | Interactive read-only RBAC matrix showing all 10 roles × 19 permissions and module access. |
-| `/dashboard/settings` | `tenant:manage` | Hospital profile, contact details, `autoApproveStaff`, join code regeneration (Super Admin also sees plan/subscription controls). |
-| `/dashboard/audit` | `audit:view` | Live-updating audit trail (scoped to active hospital for Hospital Admins and in-context Super Admin; platform-wide for Platform Overview Super Admin). |
-| `/dashboard/account` | Any signed-in user | Profile summary, role/permission badges, change password form. |
-| `/modules/[domain]/[slug]` | `viewer.moduleSlugs` contains `slug` | Module workspace (data tables + permitted action forms + integrations). Unauthorized access redirects to `/dashboard`. |
+| `/dashboard/roles` | Any signed-in user (page); sidebar link shown for `roles:view` (`SUPER_ADMIN`, `HOSPITAL_ADMIN`) | Interactive read-only RBAC matrix showing the viewer's own permission/module badges and all 10 roles × 19 permissions and module access. Contains role-definition metadata only (no patient records); page itself wraps `ScopedShell` without an extra permission redirect. |
+| `/dashboard/settings` | `tenant:manage` (redirects others to `/dashboard`) | Hospital profile, contact details, `autoApproveStaff`, join code regeneration (Super Admin also sees plan/subscription controls). |
+| `/dashboard/audit` | `audit:view` (redirects others to `/dashboard`) | Live-updating audit trail (`listAuditEvents` — scoped to active hospital for Hospital Admins and in-context Super Admin; platform-wide for Platform Overview Super Admin). |
+| `/dashboard/account` | Any signed-in user (`ScopedShell` → `requireViewer`) | Profile summary, role/permission badges, change password form. Linked in the sidebar in hospital workspaces (`Account & Password`); directly reachable by URL from any context (including Platform Overview). |
+| `/modules/[domain]/[slug]` | `viewer.moduleSlugs` contains `slug` and `getModule(slug).domain === domain` | Module workspace (data tables + permitted action forms + integrations). Unknown slug or domain/slug mismatch → `404`; role without module access → redirects to `/dashboard`. |
 
-Every protected page renders inside `<ScopedShell>` (server component fetching role-scoped `getSnapshot(viewer.activeOrgId, viewer.role)` and wrapping `<AppShell>` → `<LiveProvider>`) and sets `export const instant = false`.
+**Server page guards summary:**
+- Pages with explicit permission redirects call `requireViewer("/dashboard/...")` and `redirect("/dashboard")` when `viewerHasPermission` fails: `/dashboard/hospitals` (`platform:manage`), `/dashboard/users` (`platform:manage`), `/dashboard/subscriptions` (`platform:manage` **or** `tenant:manage`), `/dashboard/staff` (`users:manage`), `/dashboard/settings` (`tenant:manage`), `/dashboard/audit` (`audit:view`).
+- Sidebar links (`lib/auth/navigation.ts` `getSidebarSections(viewer)`) adapt live to role, permissions, and `activeOrgId`. In **Platform Overview** (`viewer.isSuperAdmin && !viewer.activeOrgId`), the sidebar shows only the `SaaS Platform (Owner)` section (Platform Overview, Hospitals & Tenants, Subscriptions & Plans, Global Users, Roles & Permissions, Audit & Security Logs). In a **hospital workspace**, it shows Dashboard, permission-gated management links (`Staff & Approvals`, `Roles & Permissions`, `Subscription & Plan`/`Tenant Subscription`, `Hospital Settings`, `Audit Trail`), `Account & Password`, and — for Super Admin — a `SaaS Owner` links section plus role-filtered domain/module groups.
+
+Every protected page renders inside `<ScopedShell>` (server component calling `requireViewer()`, fetching role-scoped `getSnapshot(viewer.activeOrgId, viewer.role)` and `listTenants()` for Super Admins, and wrapping `<AppShell>` → `<LiveProvider>`) and sets `export const instant = false`.
 
 ---
 
@@ -459,6 +482,8 @@ All API endpoints return JSON (except `/api/realtime/stream`, which streams `tex
 | `POST /api/auth/logout` | Session cookie | *(none)* | Revokes current session server-side (if present) and clears cookie. `{ ok: true, message: "Signed out." }`. |
 | `GET /api/auth/me` | Session cookie | *(none)* | `{ ok: true, viewer }` — returns live `Viewer` (`userId`, `sessionId`, `name`, `email`, `phone`, `role`, `permissions`, `moduleSlugs`, `orgId`, `activeOrgId`, `activeOrgName`, `activeOrgCode`, `isSuperAdmin`, etc.) with `Cache-Control: no-store`. `401` if invalid/revoked. |
 | `POST /api/auth/switch-tenant` | Session cookie | `{ orgId: string \| null }` (**`Organization.id`**, not join code) | Super Admin: switches to any hospital (`{ ok: true, activeOrgId, activeOrgName, message: "Entered … workspace." }`, `404` unknown ID) or Platform Overview (`orgId: null` or `""` → `activeOrgId: null`). Non–Super Admins passing a foreign `orgId` get `403`; passing `null` or their own ID returns `{ ok: true, activeOrgId: viewer.orgId, message: "Hospital context confirmed." }`. |
+| `GET /api/auth/google` | Public | Query: `next?` (optional return path) | Browser redirect endpoint (not JSON). If OAuth is unconfigured redirects to `/login?error=google_not_configured`; otherwise sets `lifecare_google_oauth` cookie and **302**-redirects to Google authorization URL with PKCE `S256`, `state`, `nonce`. |
+| `GET /api/auth/google/callback` | Public + `lifecare_google_oauth` cookie | Query: `code`, `state` (or `error`) | Browser redirect endpoint. On success sets `lifecare_session` and **302**-redirects to `next` or `/dashboard`. On `GOOGLE_NO_ACCOUNT` redirects to `/signup?google=no_account&email=...`; other failures redirect to `/login?error=<code>[&message=...]`. |
 
 ### Platform Owner (`/api/platform/*`) — Super Admin (`platform:manage`) Unless Noted
 
@@ -486,7 +511,7 @@ All API endpoints return JSON (except `/api/realtime/stream`, which streams `tex
 | --- | --- | --- | --- |
 | `POST /api/account/password` | Session cookie | `{ currentPassword, newPassword }` | `{ ok: true, message: "Password updated. Other devices have been signed out." }`. Verifies current password (`400` if wrong), validates new password policy, updates hash, revokes all **other** sessions (`keepCurrentSessionId: viewer.sessionId`), keeps current session alive. (Confirmation email is sent on password *reset*, not password change.) |
 | `GET /api/state` | Session cookie | — | Role- and tenant-scoped `Snapshot` (`state` filtered to `activeOrgId` and `ROLE_TABLES` — disallowed tables are empty arrays, `Organization` limited to `[activeOrganization]`, plus role-scoped KPIs, charts, events). `401` unauthenticated. |
-| `POST /api/actions` | Session cookie + tenant context (`activeOrgId`) + `ACTION_PERMISSION[type]` | `{ type: ActionType, ...payload }` | Runs Zod validation, `canPerformAction` RBAC check, `canResultOrderType` / Radiologist order checks, tenant `assertOrgEntity` FK checks, and domain mutation. Returns `ActionResult` (`{ ok, message, snapshot, ... }`, where `snapshot` is always role-scoped). Status codes: `200` success, `401` unauthenticated, `400` `NO_TENANT_CONTEXT` (Super Admin in Platform Overview), `400` `INVALID_INPUT` (Zod) or domain error, `403` `FORBIDDEN` (RBAC denial — body includes fresh role-scoped `snapshot` and specific `message`). |
+| `POST /api/actions` | Session cookie + tenant context (`activeOrgId`) + `ACTION_PERMISSION[type]` | `{ type: ActionType, ...payload }` | Runs Zod `actionSchema` validation, `canPerformAction` RBAC check, Radiologist `create_order` check, tenant `requireTenantOrg` + `assertOrgEntity` FK checks, `resultOrder`'s `canResultOrderType` check, and domain mutation. Success returns `{ ok: true, message, event, snapshot }` (with `snapshot` role-scoped); failures return `{ ok: false, code, message, snapshot? }`. **Exact status mapping:** `200` success; `401` unauthenticated (JSON, no `snapshot`); `400` `NO_TENANT_CONTEXT` (Super Admin in Platform Overview, no `snapshot`); `400` `INVALID_INPUT` (Zod failure, includes `snapshot`); `403` `FORBIDDEN` or `UNAUTHORIZED` (`canPerformAction` or Radiologist create-order denial, includes fresh role-scoped `snapshot` and specific `message`); `400` `ACTION_FAILED` (any domain throw — cross-tenant/missing FK `"… not found in this hospital."`, `requireTenantOrg` missing/suspended tenant, or `resultOrder`'s `canResultOrderType` order-type rejection — includes `snapshot`). |
 | `GET /api/realtime/stream` | Session cookie (`lifecare_session`) | SSE stream (`text/event-stream`) | Per-viewer filtered real-time events, control messages, heartbeats, and liveness checks. `401` JSON if unauthenticated. |
 
 ### Domain Action Types (`ActionType`)
@@ -603,7 +628,7 @@ lifecare/
 │   └── snapshot/metrics.ts        # KPI and chart aggregation from role-filtered state
 │
 └── scripts/
-    └── seed.ts                    # `pnpm db:seed` — idempotent PostgreSQL seed + bootstrap accounts
+    └── seed.ts                    # `pnpm db:seed` — idempotent PostgreSQL seed + ensurePlatformBootstrap()
 ```
 
 ---
@@ -623,7 +648,7 @@ All scripts run via `pnpm <script>`:
 | `pnpm db:init` | `prisma db init --yes` | Initialize a **fresh** PostgreSQL database schema from the contract. |
 | `pnpm db:update` | `prisma db update --yes` | Update an existing PostgreSQL database schema to match the contract. |
 | `pnpm db:verify` | `prisma db verify` | Verify that live database schema matches the contract signature. |
-| `pnpm db:seed` | `tsx scripts/seed.ts` | Seed PostgreSQL demo hospital data and bootstrap Super Admin + auth accounts (requires `DATABASE_URL`). |
+| `pnpm db:seed` | `tsx scripts/seed.ts` | Seed PostgreSQL (`DATABASE_URL` required): inserts `DEFAULT_ORG` if `Organization` is empty, provisions its demo data, then calls `ensurePlatformBootstrap()` (which ensures `KSH-LAGOS`, `MPH-ABUJA`, `SMH-PHC` + their demo domain data, Super Admin, and demo `AuthUser` accounts subject to `DEMO_ACCOUNTS_ENABLED`), and closes `db`. |
 | `pnpm skills:sync` | `prisma skills sync` | Sync Prisma 8 agent skills locally (output dirs are gitignored). |
 
 Additional useful commands:
@@ -716,6 +741,8 @@ Before exposing Lifecare to real users or the public internet:
 | Emails/SMS not arriving, console prints `[lifecare-mail:DEV]` | SMTP / SMS env vars not set or incomplete | In local dev use `devCode` / server console; for real delivery verify `SMTP_HOST` or `SMTP_SERVICE` and complete SMS provider credentials. |
 | Stale demo hospitals/patients from earlier experiments | File-backed demo state persists in `.lifecare/` | Stop dev server, delete `.lifecare/demo-state.json` and `.lifecare/auth-store.json`, restart `pnpm dev` (re-seeds cleanly). |
 | "You cannot change your own role" | Attempted self-demotion via `PATCH /api/platform/users/[id]` | By design — ask another admin/Super Admin account to change your role. |
+| `POST /api/platform/users` fails with a unique constraint error in PostgreSQL mode when `phone` is omitted | `AuthUser.phone` is `String @unique` in Prisma and omitted phones are stored as `""` — Postgres allows only one `""` value (file demo mode is unaffected) | Supply a unique valid `phone` for every provisioned user when running against PostgreSQL. |
+| Google button redirects to `/login?error=google_not_configured` | `GOOGLE_CLIENT_ID` and/or `GOOGLE_CLIENT_SECRET` missing in `.env` | Create a Web OAuth 2.0 client in Google Cloud Console, set both env vars, authorize `<origin>/api/auth/google/callback`, and restart the dev server. Google sign-in also requires an **existing** `AuthUser` with a verified Google email. |
 
 ---
 

@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { CheckCircle2, Mail } from "lucide-react";
 import {
-  authInputClass,
+  AuthLogoMark,
   CodeInput,
   DeliveryReportPanel,
   ErrorBanner,
+  IconInput,
   InfoBanner,
   PasswordInput,
   PrimarySubmit,
@@ -111,13 +113,17 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <div className="w-full max-w-lg space-y-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_20px_50px_rgba(13,148,136,0.08)] sm:p-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Reset your password</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          We&apos;ll send a single 6-digit verification code to <strong>both</strong> your email and SMS phone number.
-          Resetting your password signs out all active sessions.
-        </p>
+    <div className="w-full space-y-6">
+      <div className="space-y-4">
+        <AuthLogoMark />
+        <div>
+          <h1 className="text-[1.85rem] font-bold leading-tight tracking-[-0.03em] text-slate-950">
+            Reset Password
+          </h1>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-500">
+            We&apos;ll send one 6-digit verification code to both your email and SMS number.
+          </p>
+        </div>
       </div>
 
       <ErrorBanner message={error} />
@@ -131,42 +137,63 @@ export function ForgotPasswordForm() {
           }}
           className="space-y-4"
         >
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">Account email or phone number</label>
-            <input
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-slate-700">
+              Account email or phone number
+            </label>
+            <IconInput
+              icon={<Mail size={16} strokeWidth={1.9} />}
               type="text"
               required
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="doctor@ksatria.health or +234..."
-              className={authInputClass}
             />
           </div>
-          <PrimarySubmit loading={loading}>Send reset code to Email & SMS</PrimarySubmit>
+          <div className="pt-1">
+            <PrimarySubmit loading={loading}>Send Reset Code</PrimarySubmit>
+          </div>
         </form>
       )}
 
       {step === "reset" && (
         <form onSubmit={(e) => void handleReset(e)} className="space-y-4">
           {report && <DeliveryReportPanel report={report} />}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">6-digit reset code</label>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-slate-700">6-digit reset code</label>
             <CodeInput value={code} onChange={setCode} />
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">New password</label>
-            <PasswordInput value={newPassword} onChange={setNewPassword} minLength={8} autoComplete="new-password" />
-            <p className="mt-1 text-[11px] text-slate-500">Min 8 characters, including a letter and a number.</p>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-slate-700">New password</label>
+            <PasswordInput
+              value={newPassword}
+              onChange={setNewPassword}
+              minLength={8}
+              placeholder="Min 8 characters with a letter and a number"
+              autoComplete="new-password"
+            />
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">Confirm new password</label>
-            <PasswordInput value={confirmPassword} onChange={setConfirmPassword} minLength={8} autoComplete="new-password" />
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-slate-700">Confirm new password</label>
+            <PasswordInput
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+              minLength={8}
+              placeholder="Re-enter your new password"
+              autoComplete="new-password"
+            />
           </div>
-          <PrimarySubmit loading={loading} disabled={code.length !== 6}>
-            Reset Password & Sign Out All Devices
-          </PrimarySubmit>
+          <div className="pt-1">
+            <PrimarySubmit loading={loading} disabled={code.length !== 6}>
+              Reset Password &amp; Sign Out All Devices
+            </PrimarySubmit>
+          </div>
           <div className="flex items-center justify-between text-xs">
-            <button type="button" onClick={() => setStep("request")} className="font-semibold text-slate-600 hover:text-slate-900">
+            <button
+              type="button"
+              onClick={() => setStep("request")}
+              className="font-semibold text-slate-500 hover:text-slate-900"
+            >
               ← Change account
             </button>
             <button
@@ -182,27 +209,30 @@ export function ForgotPasswordForm() {
       )}
 
       {step === "done" && (
-        <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-          <div className="text-3xl">✅</div>
-          <p className="text-sm font-semibold text-emerald-900">{doneMessage}</p>
+        <div className="space-y-4 rounded-2xl border border-emerald-200/80 bg-white/90 p-6 text-center shadow-xs">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <CheckCircle2 size={24} />
+          </div>
+          <p className="text-sm font-semibold text-slate-900">{doneMessage}</p>
           <button
             type="button"
             onClick={() => {
               router.push("/login");
               router.refresh();
             }}
-            className="rounded-xl bg-teal-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+            className="auth-pill-cta cursor-pointer rounded-full px-7 py-2.5 text-sm font-semibold text-white transition"
           >
-            Sign in with new password
+            Sign In with New Password
           </button>
         </div>
       )}
 
-      <div className="border-t border-slate-100 pt-4 text-center text-xs">
-        <Link href="/login" className="font-semibold text-teal-700 hover:text-teal-800">
-          ← Back to sign in
+      <p className="text-center text-xs text-slate-500">
+        Remembered your password?{" "}
+        <Link href="/login" className="font-semibold text-slate-900 transition hover:text-teal-700">
+          Back to sign in
         </Link>
-      </div>
+      </p>
     </div>
   );
 }

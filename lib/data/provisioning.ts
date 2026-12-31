@@ -138,7 +138,7 @@ export async function provisionTenantData(
           }
           const created = await adapter.insert(
             table,
-            copy as Omit<TableRowMap[typeof table], "id">,
+            { ...copy, orgId: org.id } as Omit<TableRowMap[typeof table], "id">,
           );
           map.set(row.id, created.id);
         }),

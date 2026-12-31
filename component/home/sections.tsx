@@ -1,6 +1,8 @@
-import { BarChart3, Building2, Stethoscope, Workflow } from "lucide-react";
+import { BarChart3, Stethoscope, Workflow } from "lucide-react";
 import { ActionBanner, ContentSection, FeatureCard, SectionHeading } from "./primitives";
-import { HeroSection, HospitalDashboardPreview } from "./hero";
+import { HealthPathSection } from "./health-path-section";
+import { HeroSection } from "./hero";
+import { OurApproachSection, OurGoalsSection, OurTeamSection, ProductionSection } from "./showcase-sections";
 
 const features = [
   { icon: <Stethoscope size={21} />, title: "Clinical care, connected", description: "Give care teams a shared view of every patient journey, from first visit through follow-up." },
@@ -10,13 +12,12 @@ const features = [
 
 export function HomeSections() {
   return <>
-    <HeroSection
-      title={<>Smart <span className="mx-1 inline-flex translate-y-[-0.06em] items-center justify-center rounded-full bg-teal-700 px-4 py-2 text-white sm:px-5 sm:py-3"><Building2 className="h-6 w-6 sm:h-8 sm:w-8" strokeWidth={1.7} /></span> Hospital<br className="hidden sm:block" /> <span className="text-teal-700">Management, Simplified</span></>}
-      description="Manage patients, staff, billing, and operations from one powerful cloud platform."
-      primaryAction={{ label: "Get Started", href: "/dashboard" }}
-      secondaryAction={{ label: "Request Demo", href: "#contact" }}
-      preview={<HospitalDashboardPreview />}
-    />
+    <HeroSection />
+    <HealthPathSection />
+    <OurApproachSection />
+    <ProductionSection />
+    <OurGoalsSection />
+    <OurTeamSection />
     <ContentSection id="about">
       <div className="grid gap-7 md:grid-cols-[0.8fr_1.2fr] md:items-end">
         <SectionHeading eyebrow="A better way to deliver care" title="Your hospital, connected end to end." />

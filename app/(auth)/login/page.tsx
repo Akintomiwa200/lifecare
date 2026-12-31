@@ -14,12 +14,12 @@ export default async function LoginPage({
   const next = typeof sp.next === "string" ? sp.next : undefined;
 
   if (viewer) {
-    // If user explicitly asked to switch accounts via reason param, still allow showing login? Default: go to dashboard.
     redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
   }
 
   const reason = typeof sp.reason === "string" ? sp.reason : undefined;
   const message = typeof sp.message === "string" ? sp.message : undefined;
+  const error = typeof sp.error === "string" ? sp.error : undefined;
 
-  return <LoginForm nextPath={next} reason={reason} notice={message} />;
+  return <LoginForm nextPath={next} reason={reason} notice={message} oauthError={error} />;
 }
