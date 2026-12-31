@@ -50,19 +50,30 @@ export function HeroSection({
         aria-hidden="true"
       />
 
-      {/* Full-bleed desktop doctor portrait blended into the background */}
-      <div className="pointer-events-none hidden lg:absolute lg:inset-x-0 lg:top-[24vh] lg:-z-10 lg:block lg:h-[68vh]">
+      {/* Doctor portrait on the right: moved down 10vh from the top of the 105vh container,
+          with half the left text gutter as its space from the right wall */}
+      <div
+        className="pointer-events-none hidden lg:absolute lg:bottom-0 lg:left-[44%] lg:top-[10vh] lg:-z-10 lg:right-[max(1rem,calc(25vw_-_315px_+_1rem))] lg:block"
+        style={{
+          maskImage:
+            "linear-gradient(to right, transparent 0%, black 14%, black 88%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 12%)",
+          WebkitMaskImage:
+            "linear-gradient(to right, transparent 0%, black 14%, black 88%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 12%)",
+          maskComposite: "intersect",
+          WebkitMaskComposite: "source-in",
+        }}
+      >
         <Image
           src="/images/hero-doctor.jpg"
           alt="Smiling female physician in a white coat and stethoscope"
           fill
           priority
-          sizes="100vw"
-          className="object-cover object-[72%_16%]"
+          sizes="52vw"
+          className="object-cover object-[81%_16%]"
         />
         {/* Subtle bottom white blend into the next pure white section */}
         <div
-          className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white via-white/25 to-transparent"
+          className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white via-white/30 to-transparent"
           aria-hidden="true"
         />
       </div>
