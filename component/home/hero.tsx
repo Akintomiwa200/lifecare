@@ -81,7 +81,7 @@ export function HeroSection({
       {/* Main content container */}
       <div className="relative mx-auto grid min-h-[540px] w-full max-w-[1260px] flex-1 items-center gap-10 px-5 sm:px-8 lg:min-h-[600px] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-4 xl:min-h-[640px]">
         {/* Left column: Headline, copy, CTAs, trust bar */}
-        <div className="relative z-10 max-w-[540px] pb-4 pt-6 sm:pt-10 lg:pb-16 lg:pt-8">
+        <div className="relative z-10 max-w-[540px] pb-4 pt-6 sm:pt-10 lg:pb-16 lg:pt-8 lg:-translate-x-[max(1rem,calc(25vw_-_315px_+_1rem))]">
           <h1 className="text-[2.7rem] font-semibold leading-[1.06] tracking-[-0.036em] text-[#0c1118] sm:text-[3.5rem] lg:text-[4.05rem] xl:text-[4.35rem]">
             {title ?? (
               <>
