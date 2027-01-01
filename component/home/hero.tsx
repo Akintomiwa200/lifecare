@@ -112,8 +112,8 @@ export function HeroSection({
       {/* Main content container */}
       <div className="relative mx-auto grid min-h-[540px] w-full max-w-[1260px] flex-1 items-center gap-10 px-5 sm:px-8 lg:min-h-[600px] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-4 xl:min-h-[640px]">
         {/* Left column: Headline, copy, CTAs, trust bar */}
-        <div className="relative z-10 max-w-[540px] pb-4 pt-6 sm:pt-10 lg:pb-16 lg:pt-8 lg:-translate-x-[max(1rem,calc(25vw_-_315px_+_1rem))]">
-          <h1 className="text-[2.7rem] font-semibold leading-[1.06] tracking-[-0.036em] text-theme-ink sm:text-[3.5rem] lg:text-[4.05rem] xl:text-[4.35rem]">
+        <div className="relative z-10 w-full max-w-[540px] pb-4 pt-6 sm:pt-10 lg:w-[600px] lg:max-w-none lg:pb-16 lg:pt-8 lg:-translate-x-[max(1rem,calc(25vw_-_315px_+_1rem))] xl:w-[640px] 2xl:w-[720px]">
+          <h1 className="text-[clamp(2.35rem,11.2vw,2.8rem)] font-semibold leading-[1.06] tracking-[-0.036em] text-theme-ink sm:text-[3.75rem] lg:text-[4.25rem] xl:text-[5rem] 2xl:text-[5.25rem]">
             {title ?? (
               <>
                 Smart <span className="text-theme-accent">Healthcare</span>
@@ -123,7 +123,7 @@ export function HeroSection({
             )}
           </h1>
 
-          <p className="mt-5 max-w-[400px] text-[1.05rem] font-normal leading-[1.45] text-theme-body sm:text-[1.22rem]">
+          <p className="mt-5 max-w-[480px] text-[1.2rem] font-normal leading-[1.45] text-theme-body sm:text-[1.4rem] lg:text-[1.45rem] xl:text-[1.5rem] 2xl:text-[1.625rem]">
             {description ?? (
               <>
                 Trusted Care for Every Step of
