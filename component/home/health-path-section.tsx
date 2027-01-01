@@ -86,7 +86,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
     <section
       id="health-path"
       aria-labelledby="health-path-heading"
-      className={`relative overflow-x-clip bg-white px-4 py-16 sm:px-8 sm:py-24 lg:py-28 ${className}`}
+      className={`relative overflow-x-clip bg-theme-bg px-4 py-16 sm:px-8 sm:py-24 lg:py-28 ${className}`}
     >
       <div className="mx-auto max-w-[1220px]">
         <div className="grid gap-10 lg:grid-cols-[296px_minmax(0,1fr)] lg:gap-7 xl:grid-cols-[318px_minmax(0,1fr)] xl:gap-9">
@@ -155,7 +155,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
               </div>
 
               {/* Monitoring pill badge */}
-              <span className="absolute bottom-[36px] right-[0px] inline-flex items-center rounded-full bg-[#78c2e3] px-3.5 py-1.5 text-[12px] font-medium leading-none tracking-[-0.01em] text-white shadow-[0_10px_24px_rgba(120,194,227,0.34)]">
+              <span className="absolute bottom-[36px] right-[0px] inline-flex items-center rounded-full bg-theme-primary px-3.5 py-1.5 text-[12px] font-medium leading-none tracking-[-0.01em] text-white shadow-[0_10px_24px_rgba(120,194,227,0.34)]">
                 monitoring
               </span>
             </div>
@@ -164,7 +164,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
             <div className="flex flex-col gap-4 lg:mt-4">
               {/* Labs card */}
               <div className="rounded-[22px] border border-[#f0f4f7] bg-[#fbfdfe] p-4 shadow-[0_16px_44px_rgba(148,175,194,0.12)] sm:p-5">
-                <h3 className="px-0.5 text-[16px] font-medium tracking-[-0.02em] text-[#1e242a]">
+                <h3 className="px-0.5 text-[16px] font-medium tracking-[-0.02em] text-theme-ink">
                   Labs
                 </h3>
                 <div className="mt-3.5 grid grid-cols-3 gap-2">
@@ -175,15 +175,15 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                         key={item.id}
                         type="button"
                         onClick={() => setActiveLab(item.id)}
-                        className={`relative flex min-h-[68px] flex-col items-center justify-center rounded-[14px] px-2 py-2.5 text-center text-[10.5px] font-medium leading-[1.25] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78c2e3] ${
+                        className={`relative flex min-h-[68px] flex-col items-center justify-center rounded-[14px] px-2 py-2.5 text-center text-[10.5px] font-medium leading-[1.25] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary ${
                           isActive
                             ? "border border-[#ebf1f5] bg-white text-[#232b32] shadow-[0_8px_22px_rgba(148,175,194,0.15)]"
-                            : "border border-transparent bg-[#f5f9fb] text-[#c2cdd6] hover:bg-white/80 hover:text-[#7c8c99]"
+                            : "border border-transparent bg-theme-surface-muted text-[#c2cdd6] hover:bg-white/80 hover:text-[#7c8c99]"
                         }`}
                       >
                         {isActive && (
                           <ArrowUpRight
-                            className="absolute right-1.5 top-1.5 h-3 w-3 text-[#8dc7e3]"
+                            className="absolute right-1.5 top-1.5 h-3 w-3 text-theme-accent-strong"
                             strokeWidth={1.8}
                             aria-hidden="true"
                           />
@@ -199,18 +199,18 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
               <div className="flex items-stretch gap-3">
                 <div className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-[20px] border border-[#f0f4f7] bg-white px-4 py-3.5 shadow-[0_14px_38px_rgba(148,175,194,0.12)]">
                   <DoubleArrowIcon className="pointer-events-none absolute right-20 top-2 text-[#dceaf2] opacity-80" />
-                  <h3 className="text-[15px] font-medium tracking-[-0.02em] text-[#1e242a]">
+                  <h3 className="text-[15px] font-medium tracking-[-0.02em] text-theme-ink">
                     Rehabilitation plan
                   </h3>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <span className="text-[10.5px] text-[#7c8c99]">wrist post surgery</span>
-                    <span className="text-[11px] font-medium tabular-nums text-[#1e242a]">18.09</span>
+                    <span className="text-[11px] font-medium tabular-nums text-theme-ink">18.09</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   aria-label="Open rehabilitation plan QR code"
-                  className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-[18px] bg-[#75bfe2] text-white shadow-[0_12px_28px_rgba(117,191,226,0.34)] transition hover:bg-[#5eb3da] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#75bfe2] focus-visible:ring-offset-2"
+                  className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-[18px] bg-theme-primary text-white shadow-[0_12px_28px_rgba(117,191,226,0.34)] transition hover:bg-theme-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary focus-visible:ring-offset-2"
                 >
                   <QrCode className="h-6 w-6" strokeWidth={1.75} />
                 </button>
@@ -225,25 +225,25 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
               <div className="pt-1 sm:pt-3 lg:pt-4">
                 <h2
                   id="health-path-heading"
-                  className="text-[3.1rem] font-normal leading-[0.98] tracking-[-0.048em] text-[#1f2328] sm:text-[4.4rem] lg:text-[4.8rem] xl:text-[5.55rem]"
+                  className="text-[3.1rem] font-normal leading-[0.98] tracking-[-0.048em] text-theme-ink sm:text-[4.4rem] lg:text-[4.8rem] xl:text-[5.55rem]"
                 >
                   <span className="block">
                     <span>Your</span>{" "}
-                    <span className="text-[#86c2de]">path</span>
+                    <span className="text-theme-accent">path</span>
                   </span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-1.5 sm:gap-x-4">
-                    <span className="text-[#86c2de]">to</span>
+                    <span className="text-theme-accent">to</span>
                     <span
-                      className="relative inline-flex h-[0.74em] w-[2.05em] translate-y-[-0.02em] items-center overflow-hidden rounded-full bg-[#b9dff0] px-[0.12em] align-middle shadow-[inset_0_1px_2px_rgba(255,255,255,0.45)]"
+                      className="relative inline-flex h-[0.74em] w-[2.05em] translate-y-[-0.02em] items-center overflow-hidden rounded-full bg-theme-accent-soft px-[0.12em] align-middle shadow-[inset_0_1px_2px_rgba(255,255,255,0.45)]"
                       aria-hidden="true"
                     >
-                      <span className="absolute bottom-[10%] left-[8%] flex h-[54%] w-[21%] items-center justify-center rounded-full bg-white/85 text-[#1f2328] shadow-xs">
+                      <span className="absolute bottom-[10%] left-[8%] flex h-[54%] w-[21%] items-center justify-center rounded-full bg-white/85 text-theme-ink shadow-xs">
                         <ArrowUpRight className="h-[62%] w-[62%]" strokeWidth={1.9} />
                       </span>
-                      <span className="absolute left-[26%] top-[10%] flex h-[54%] w-[21%] items-center justify-center rounded-full bg-white/90 text-[#1f2328] shadow-xs">
+                      <span className="absolute left-[26%] top-[10%] flex h-[54%] w-[21%] items-center justify-center rounded-full bg-white/90 text-theme-ink shadow-xs">
                         <ArrowUpRight className="h-[62%] w-[62%]" strokeWidth={1.9} />
                       </span>
-                      <span className="absolute bottom-[10%] right-[10%] flex h-[78%] w-[30%] items-center justify-center rounded-full bg-white/95 text-[#1f2328] shadow-xs">
+                      <span className="absolute bottom-[10%] right-[10%] flex h-[78%] w-[30%] items-center justify-center rounded-full bg-white/95 text-theme-ink shadow-xs">
                         <ArrowUpRight className="h-[60%] w-[60%]" strokeWidth={1.8} />
                       </span>
                     </span>
@@ -255,7 +255,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
               {/* Latest visited card */}
               <div className="w-[198px] shrink-0 self-start overflow-hidden rounded-[24px] border border-[#f2f6f9] bg-white shadow-[0_18px_46px_rgba(148,175,194,0.15)] md:mt-1">
                 <div className="px-4 pb-3 pt-4">
-                  <h3 className="text-[15px] font-medium tracking-[-0.02em] text-[#1e242a]">
+                  <h3 className="text-[15px] font-medium tracking-[-0.02em] text-theme-ink">
                     Latest visited
                   </h3>
                   <p className="mt-0.5 text-[10.5px] text-[#7c8c99]">wrist post surgery</p>
@@ -280,7 +280,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                   <button
                     type="button"
                     aria-label="Expand latest visited care team"
-                    className="flex h-11 w-11 items-center justify-center rounded-tr-[16px] rounded-bl-[24px] bg-[#eff6fa] text-[#b2d4e6] transition hover:bg-[#e1eff7] hover:text-[#78c2e3]"
+                    className="flex h-11 w-11 items-center justify-center rounded-tr-[16px] rounded-bl-[24px] bg-theme-surface-tint text-[#b2d4e6] transition hover:bg-theme-surface-soft hover:text-theme-primary"
                   >
                     <DoubleArrowIcon />
                   </button>
@@ -304,7 +304,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                         <Calendar className="h-3.5 w-3.5" strokeWidth={1.7} />
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-[11.5px] font-medium leading-tight text-[#1e242a]">
+                        <p className="truncate text-[11.5px] font-medium leading-tight text-theme-ink">
                           Next month
                         </p>
                         <p className="truncate text-[9px] text-[#8997a4]">{activeVisit.doctor}</p>
@@ -319,7 +319,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                             (prev) => (prev - 1 + NEXT_MONTH_VISITS.length) % NEXT_MONTH_VISITS.length,
                           )
                         }
-                        className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5f8fa] text-[#8494a2] transition hover:bg-[#eaf2f7] hover:text-[#1e242a]"
+                        className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5f8fa] text-[#8494a2] transition hover:bg-[#eaf2f7] hover:text-theme-ink"
                       >
                         <ArrowLeft className="h-2.5 w-2.5" strokeWidth={2} />
                       </button>
@@ -332,7 +332,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                         onClick={() =>
                           setNextMonthIdx((prev) => (prev + 1) % NEXT_MONTH_VISITS.length)
                         }
-                        className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5f8fa] text-[#8494a2] transition hover:bg-[#eaf2f7] hover:text-[#1e242a]"
+                        className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5f8fa] text-[#8494a2] transition hover:bg-[#eaf2f7] hover:text-theme-ink"
                       >
                         <ArrowRight className="h-2.5 w-2.5" strokeWidth={2} />
                       </button>
@@ -347,7 +347,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                           <Calendar className="h-3.5 w-3.5" strokeWidth={1.7} />
                         </span>
                         <div className="min-w-0">
-                          <p className="truncate text-[11.5px] font-medium leading-tight text-[#1e242a]">
+                          <p className="truncate text-[11.5px] font-medium leading-tight text-theme-ink">
                             Missed days
                           </p>
                           <p className="truncate text-[9px] text-[#8997a4]">Check in</p>
@@ -362,7 +362,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                               (prev) => (prev - 1 + MISSED_CHECKINS.length) % MISSED_CHECKINS.length,
                             )
                           }
-                          className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5f8fa] text-[#8494a2] transition hover:bg-[#eaf2f7] hover:text-[#1e242a]"
+                          className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5f8fa] text-[#8494a2] transition hover:bg-[#eaf2f7] hover:text-theme-ink"
                         >
                           <ArrowLeft className="h-2.5 w-2.5" strokeWidth={2} />
                         </button>
@@ -375,7 +375,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                           onClick={() =>
                             setMissedIdx((prev) => (prev + 1) % MISSED_CHECKINS.length)
                           }
-                          className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5f8fa] text-[#8494a2] transition hover:bg-[#eaf2f7] hover:text-[#1e242a]"
+                          className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f5f8fa] text-[#8494a2] transition hover:bg-[#eaf2f7] hover:text-theme-ink"
                         >
                           <ArrowRight className="h-2.5 w-2.5" strokeWidth={2} />
                         </button>
@@ -389,8 +389,8 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                       onClick={() => setCheckedIn((prev) => !prev)}
                       className={`mb-1 flex h-8 w-8 items-center justify-center rounded-[10px] border shadow-[0_8px_18px_rgba(148,175,194,0.14)] transition ${
                         checkedIn
-                          ? "border-[#75bfe2] bg-[#75bfe2] text-white"
-                          : "border-[#e3ebf0] bg-white text-[#1e242a] hover:border-[#b9dff0]"
+                          ? "border-theme-primary bg-theme-primary text-white"
+                          : "border-[#e3ebf0] bg-white text-theme-ink hover:border-[#b9dff0]"
                       }`}
                     >
                       <Check className="h-3.5 w-3.5" strokeWidth={2} />
@@ -401,7 +401,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                 {/* Main Plan schedule card */}
                 <div className="relative z-10 overflow-hidden rounded-[24px] border border-[#f0f4f7] bg-white px-5 pb-3.5 pt-5 shadow-[0_18px_50px_rgba(148,175,194,0.14)] sm:px-6">
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-[17px] font-medium tracking-[-0.02em] text-[#1e242a]">
+                    <h3 className="text-[17px] font-medium tracking-[-0.02em] text-theme-ink">
                       Plan schedule
                     </h3>
                   </div>
@@ -439,7 +439,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                           <Pill className="h-4 w-4" strokeWidth={1.6} />
                         </span>
                         <div className="min-w-[66px] pr-1">
-                          <p className="text-[11.5px] font-medium leading-tight text-[#1e242a]">
+                          <p className="text-[11.5px] font-medium leading-tight text-theme-ink">
                             Aspirin
                           </p>
                           <p className="text-[8.5px] text-[#7c8c99]">120 mg, Daily</p>
@@ -458,7 +458,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                           <HeartPulse className="h-4 w-4" strokeWidth={1.6} />
                         </span>
                         <div className="min-w-[78px] pr-1">
-                          <p className="text-[11.5px] font-medium leading-tight text-[#1e242a]">
+                          <p className="text-[11.5px] font-medium leading-tight text-theme-ink">
                             Screening
                           </p>
                           <p className="text-[8.5px] text-[#7c8c99]">Dr. Walter White</p>
@@ -479,7 +479,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                         <button
                           type="button"
                           aria-label="Add schedule stop"
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-[#75bfe2] text-white shadow-[0_6px_16px_rgba(117,191,226,0.38)] transition hover:bg-[#5cb2da]"
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-theme-primary text-white shadow-[0_6px_16px_rgba(117,191,226,0.38)] transition hover:bg-theme-primary-hover"
                         >
                           <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
                         </button>
@@ -487,7 +487,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
 
                       {/* Node 4: Summarizing card (19.10) */}
                       <div className="absolute right-[1.5%] top-[74px] z-10 w-[198px] rounded-[18px] border border-[#96b2c2]/75 bg-white p-3.5 shadow-[0_14px_30px_rgba(148,175,194,0.15)]">
-                        <p className="text-[12.5px] font-medium leading-tight text-[#1e242a]">
+                        <p className="text-[12.5px] font-medium leading-tight text-theme-ink">
                           Summarizing
                         </p>
                         <p className="mt-0.5 text-[9px] tabular-nums text-[#7c8c99]">
@@ -504,14 +504,14 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                                 className="object-cover object-top"
                               />
                             </span>
-                            <span className="text-[10px] font-medium text-[#1e242a]">
+                            <span className="text-[10px] font-medium text-theme-ink">
                               Therapist
                             </span>
                           </div>
                           <button
                             type="button"
                             aria-label="Call therapist"
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#edf2f6] bg-white text-[#1e242a] shadow-[0_4px_12px_rgba(148,175,194,0.16)] transition hover:border-[#8ecae6] hover:text-[#3d98c4]"
+                            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#edf2f6] bg-white text-theme-ink shadow-[0_4px_12px_rgba(148,175,194,0.16)] transition hover:border-[#8ecae6] hover:text-[#3d98c4]"
                           >
                             <Phone className="h-3.5 w-3.5" strokeWidth={1.7} />
                           </button>
@@ -603,7 +603,7 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                       type="button"
                       onClick={() => setIsPlaying((prev) => !prev)}
                       aria-label={isPlaying ? "Pause wrist flexion timer" : "Start wrist flexion timer"}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#5d7485] shadow-xs transition hover:bg-[#f1f7fb]"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#5d7485] shadow-xs transition hover:bg-theme-surface-soft"
                     >
                       {isPlaying ? (
                         <Pause className="h-3.5 w-3.5" strokeWidth={2} />

@@ -3,6 +3,22 @@
 :root {
   --background: #f6f8fa;
   --foreground: #0f172a;
+  /* Default app theme ("sky" — from homepage sections 2 & 3). Kept in sync with THEMES.sky in lib/theme/themes.ts. */
+  --theme-bg: #ffffff;
+  --theme-surface: #ffffff;
+  --theme-surface-soft: #f4f9fc;
+  --theme-surface-muted: #f5f9fb;
+  --theme-surface-tint: #eff6fa;
+  --theme-primary: #75bfe2;
+  --theme-primary-hover: #5cb2da;
+  --theme-accent: #86c2de;
+  --theme-accent-strong: #78bfe0;
+  --theme-accent-soft: #b9dff0;
+  --theme-ink: #1f242a;
+  --theme-body: #4c5a66;
+  --theme-muted: #6d7c89;
+  --theme-border: #eef4f8;
+  --theme-border-strong: #dce6ed;
 }
 
 @theme inline {
@@ -10,6 +26,21 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-theme-bg: var(--theme-bg);
+  --color-theme-surface: var(--theme-surface);
+  --color-theme-surface-soft: var(--theme-surface-soft);
+  --color-theme-surface-muted: var(--theme-surface-muted);
+  --color-theme-surface-tint: var(--theme-surface-tint);
+  --color-theme-primary: var(--theme-primary);
+  --color-theme-primary-hover: var(--theme-primary-hover);
+  --color-theme-accent: var(--theme-accent);
+  --color-theme-accent-strong: var(--theme-accent-strong);
+  --color-theme-accent-soft: var(--theme-accent-soft);
+  --color-theme-ink: var(--theme-ink);
+  --color-theme-body: var(--theme-body);
+  --color-theme-muted: var(--theme-muted);
+  --color-theme-border: var(--theme-border);
+  --color-theme-border-strong: var(--theme-border-strong);
 }
 
 html,

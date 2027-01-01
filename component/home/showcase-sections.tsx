@@ -11,8 +11,8 @@ const APPROACH_SLIDES = [
     title: "Biomaterials",
     description: (
       <>
-        Precision-engineered <span className="text-[#78bfe0]">clinical scaffolds</span> formulated
-        in sterile cleanrooms to support <span className="text-[#78bfe0]">faster recovery</span>{" "}
+        Precision-engineered <span className="text-theme-accent-strong">clinical scaffolds</span> formulated
+        in sterile cleanrooms to support <span className="text-theme-accent-strong">faster recovery</span>{" "}
         and tissue resilience.
       </>
     ),
@@ -24,10 +24,10 @@ const APPROACH_SLIDES = [
     title: "Probiotics",
     description: (
       <>
-        They <span className="text-[#78bfe0]">help balance</span> the microbiota in the{" "}
-        <span className="text-[#78bfe0]">gut</span> and can improve{" "}
-        <span className="text-[#78bfe0]">digestion</span> and the{" "}
-        <span className="text-[#78bfe0]">immune system.</span>
+        They <span className="text-theme-accent-strong">help balance</span> the microbiota in the{" "}
+        <span className="text-theme-accent-strong">gut</span> and can improve{" "}
+        <span className="text-theme-accent-strong">digestion</span> and the{" "}
+        <span className="text-theme-accent-strong">immune system.</span>
       </>
     ),
     image: "/images/approach-probiotics.jpg",
@@ -38,9 +38,9 @@ const APPROACH_SLIDES = [
     title: "Diagnostics",
     description: (
       <>
-        Integrated <span className="text-[#78bfe0]">assay reagents</span> built for rapid{" "}
-        <span className="text-[#78bfe0]">turnaround</span> and consistent{" "}
-        <span className="text-[#78bfe0]">analytical precision.</span>
+        Integrated <span className="text-theme-accent-strong">assay reagents</span> built for rapid{" "}
+        <span className="text-theme-accent-strong">turnaround</span> and consistent{" "}
+        <span className="text-theme-accent-strong">analytical precision.</span>
       </>
     ),
     image: "/images/production-scientist.jpg",
@@ -62,7 +62,7 @@ const TEAM_CARDS_RIGHT = [
 
 function EyebrowPill({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-[#e6edf2] bg-white px-3.5 py-1 text-[10px] font-medium uppercase tracking-[0.09em] text-[#3c4650]">
+    <span className="inline-flex items-center rounded-full border border-theme-border bg-white px-3.5 py-1 text-[10px] font-medium uppercase tracking-[0.09em] text-[#3c4650]">
       {label}
     </span>
   );
@@ -79,7 +79,7 @@ export function OurApproachSection({ className = "" }: { className?: string }) {
     <section
       id="approach"
       aria-labelledby="our-approach-heading"
-      className={`overflow-x-clip bg-white py-16 sm:py-24 ${className}`}
+      className={`overflow-x-clip bg-theme-bg py-16 sm:py-24 ${className}`}
     >
       {/* Header */}
       <div className="mx-auto max-w-[1220px] px-4 sm:px-8">
@@ -90,9 +90,9 @@ export function OurApproachSection({ className = "" }: { className?: string }) {
 
           <h2
             id="our-approach-heading"
-            className="max-w-[660px] text-[2rem] font-normal leading-[1.09] tracking-[-0.038em] text-[#1f242a] sm:text-[2.65rem] lg:text-[3.05rem]"
+            className="max-w-[660px] text-[2rem] font-normal leading-[1.09] tracking-[-0.038em] text-theme-ink sm:text-[2.65rem] lg:text-[3.05rem]"
           >
-            <span className="text-[#86c2de]">At Lifecare,</span> we have developed a service using
+            <span className="text-theme-accent">At Lifecare,</span> we have developed a service using
             in-house manufactured materials.
           </h2>
 
@@ -104,7 +104,7 @@ export function OurApproachSection({ className = "" }: { className?: string }) {
               onClick={() =>
                 setActiveIdx((prev) => (prev - 1 + APPROACH_SLIDES.length) % APPROACH_SLIDES.length)
               }
-              className="flex h-8 w-8 items-center justify-center border-r border-[#eef3f7] text-[#6d7c89] transition hover:bg-[#f4f9fc] hover:text-[#1f242a] md:border-b md:border-r-0"
+              className="flex h-8 w-8 items-center justify-center border-r border-[#eef3f7] text-theme-muted transition hover:bg-[#f4f9fc] hover:text-theme-ink md:border-b md:border-r-0"
             >
               <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
             </button>
@@ -112,7 +112,7 @@ export function OurApproachSection({ className = "" }: { className?: string }) {
               type="button"
               aria-label="Next approach material"
               onClick={() => setActiveIdx((prev) => (prev + 1) % APPROACH_SLIDES.length)}
-              className="flex h-8 w-8 items-center justify-center text-[#6d7c89] transition hover:bg-[#f4f9fc] hover:text-[#1f242a]"
+              className="flex h-8 w-8 items-center justify-center text-theme-muted transition hover:bg-[#f4f9fc] hover:text-theme-ink"
             >
               <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
             </button>
@@ -134,11 +134,11 @@ export function OurApproachSection({ className = "" }: { className?: string }) {
           />
 
           {/* Main active slide card */}
-          <div className="relative flex min-h-[340px] flex-1 flex-col justify-between overflow-hidden rounded-[28px] border border-[#eef4f8] bg-[radial-gradient(ellipse_at_50%_50%,#ffffff_0%,#f4f9fc_62%,#edf5fa_100%)] p-6 shadow-[0_18px_50px_rgba(148,175,194,0.1)] sm:min-h-[395px] sm:p-9">
+          <div className="relative flex min-h-[340px] flex-1 flex-col justify-between overflow-hidden rounded-[28px] border border-theme-border bg-[radial-gradient(ellipse_at_50%_50%,#ffffff_0%,#f4f9fc_62%,#edf5fa_100%)] p-6 shadow-[0_18px_50px_rgba(148,175,194,0.1)] sm:min-h-[395px] sm:p-9">
             {/* Top-left title block */}
             <div className="relative z-10 max-w-[240px]">
-              <p className="text-[10px] font-medium tabular-nums text-[#6d7c89]">{slide.index}</p>
-              <h3 className="mt-2 text-[1.55rem] font-light italic leading-tight tracking-[-0.02em] text-[#1f242a] sm:text-[1.85rem]">
+              <p className="text-[10px] font-medium tabular-nums text-theme-muted">{slide.index}</p>
+              <h3 className="mt-2 text-[1.55rem] font-light italic leading-tight tracking-[-0.02em] text-theme-ink sm:text-[1.85rem]">
                 {slide.title}
               </h3>
             </div>
@@ -159,7 +159,7 @@ export function OurApproachSection({ className = "" }: { className?: string }) {
             </div>
 
             {/* Bottom-left description */}
-            <p className="relative z-10 max-w-[205px] text-[11px] leading-[1.58] text-[#4c5a66]">
+            <p className="relative z-10 max-w-[205px] text-[11px] leading-[1.58] text-theme-body">
               {slide.description}
             </p>
 
@@ -167,7 +167,7 @@ export function OurApproachSection({ className = "" }: { className?: string }) {
             <Link
               href="#production"
               aria-label={`More info about ${slide.title}`}
-              className="absolute bottom-6 right-5 top-6 z-10 hidden w-9 items-center justify-center rounded-[12px] border border-[#dce6ed] bg-white/75 text-[#2c3640] transition hover:border-[#86c2de] hover:bg-white sm:flex"
+              className="absolute bottom-6 right-5 top-6 z-10 hidden w-9 items-center justify-center rounded-[12px] border border-[#dce6ed] bg-white/75 text-[#2c3640] transition hover:border-theme-accent hover:bg-white sm:flex"
             >
               <span className="rotate-180 text-[9px] font-medium uppercase tracking-[0.14em] [writing-mode:vertical-rl]">
                 MORE INFO
@@ -194,20 +194,20 @@ export function ProductionSection({ className = "" }: { className?: string }) {
     <section
       id="production"
       aria-labelledby="production-heading"
-      className={`overflow-x-clip bg-white px-4 py-16 sm:px-8 sm:py-24 ${className}`}
+      className={`overflow-x-clip bg-theme-bg px-4 py-16 sm:px-8 sm:py-24 ${className}`}
     >
       <div className="mx-auto max-w-[1220px]">
         {/* Centered heading + more pill */}
         <div className="flex flex-wrap items-center justify-center gap-4">
           <h2
             id="production-heading"
-            className="text-[2.6rem] font-normal leading-none tracking-[-0.042em] text-[#1f242a] sm:text-[3.5rem] lg:text-[4rem]"
+            className="text-[2.6rem] font-normal leading-none tracking-[-0.042em] text-theme-ink sm:text-[3.5rem] lg:text-[4rem]"
           >
             Production
           </h2>
           <Link
             href="/modules/clinical/lab"
-            className="inline-flex h-8 items-center rounded-full border border-[#edf2f5] bg-white px-4 text-[11px] font-medium text-[#78bfe0] shadow-[0_6px_18px_rgba(148,175,194,0.13)] transition hover:border-[#b9dff0] hover:text-[#4ea5ce]"
+            className="inline-flex h-8 items-center rounded-full border border-[#edf2f5] bg-white px-4 text-[11px] font-medium text-theme-accent-strong shadow-[0_6px_18px_rgba(148,175,194,0.13)] transition hover:border-[#b9dff0] hover:text-theme-accent-strong"
           >
             more
           </Link>
@@ -227,15 +227,15 @@ export function ProductionSection({ className = "" }: { className?: string }) {
                   <span className="block h-px w-2 bg-[#cbd6df]" />
                   <span className="block h-px w-2 bg-[#cbd6df]" />
                 </div>
-                <p className="text-[10.5px] font-medium text-[#1f242a]">
+                <p className="text-[10.5px] font-medium text-theme-ink">
                   Bioengineering laboratory
                 </p>
               </div>
 
               <p className="max-w-[185px] text-[10.5px] leading-[1.58] text-[#4e5c68]">
-                <span className="text-[#78bfe0]">Product manufacturing</span> involves a number of
-                steps to ensure <span className="text-[#78bfe0]">high quality</span> and{" "}
-                <span className="text-[#78bfe0]">product safety.</span>
+                <span className="text-theme-accent-strong">Product manufacturing</span> involves a number of
+                steps to ensure <span className="text-theme-accent-strong">high quality</span> and{" "}
+                <span className="text-theme-accent-strong">product safety.</span>
               </p>
             </div>
 
@@ -255,7 +255,7 @@ export function ProductionSection({ className = "" }: { className?: string }) {
               <div className="relative z-10 -mt-10 ml-auto mr-2 flex w-[228px] items-stretch justify-between gap-3 rounded-[18px] bg-[#f8f48c] p-4 shadow-[0_16px_38px_rgba(148,175,194,0.18)] sm:absolute sm:-bottom-8 sm:right-[-16px] sm:mt-0 sm:w-[252px] sm:p-5">
                 <div className="flex flex-col justify-between">
                   <span className="text-[9.5px] font-medium tabular-nums text-[#5b5a2a]">03</span>
-                  <h3 className="mt-4 text-[16px] font-normal leading-[1.15] tracking-[-0.02em] text-[#1f242a] sm:text-[17px]">
+                  <h3 className="mt-4 text-[16px] font-normal leading-[1.15] tracking-[-0.02em] text-theme-ink sm:text-[17px]">
                     Bioengineering
                     <br />
                     laboratory
@@ -300,7 +300,7 @@ export function OurGoalsSection({ className = "" }: { className?: string }) {
     <section
       id="goals"
       aria-labelledby="our-goals-heading"
-      className={`overflow-x-clip bg-white px-4 py-16 sm:px-8 sm:py-24 ${className}`}
+      className={`overflow-x-clip bg-theme-bg px-4 py-16 sm:px-8 sm:py-24 ${className}`}
     >
       <div className="mx-auto max-w-[1220px]">
         {/* Header row */}
@@ -310,11 +310,11 @@ export function OurGoalsSection({ className = "" }: { className?: string }) {
           </div>
           <h2
             id="our-goals-heading"
-            className="max-w-[660px] text-[2rem] font-normal leading-[1.09] tracking-[-0.038em] text-[#1f242a] sm:text-[2.65rem] lg:text-[3.05rem]"
+            className="max-w-[660px] text-[2rem] font-normal leading-[1.09] tracking-[-0.038em] text-theme-ink sm:text-[2.65rem] lg:text-[3.05rem]"
           >
             Toward a healthy future.
             <br />
-            <span className="text-[#86c2de]">Our goals</span> are your health
+            <span className="text-theme-accent">Our goals</span> are your health
             <br />
             and better medicine.
           </h2>
@@ -324,10 +324,10 @@ export function OurGoalsSection({ className = "" }: { className?: string }) {
         <div className="mx-auto mt-14 grid max-w-[920px] gap-12 md:grid-cols-3 md:gap-8 lg:mr-auto lg:ml-[96px]">
           {/* Goal 1 */}
           <div className="flex flex-col items-center">
-            <div className="flex h-[214px] w-[214px] items-center justify-center rounded-full border border-[#b7d9ea] bg-white px-8 text-center text-[12px] font-normal leading-[1.38] text-[#1f242a] sm:h-[224px] sm:w-[224px]">
+            <div className="flex h-[214px] w-[214px] items-center justify-center rounded-full border border-theme-accent bg-white px-8 text-center text-[12px] font-normal leading-[1.38] text-theme-ink sm:h-[224px] sm:w-[224px]">
               Improving accessibility and quality of medical services
             </div>
-            <span className="h-[68px] w-px bg-[#b7d9ea]" aria-hidden="true" />
+            <span className="h-[68px] w-px bg-theme-accent" aria-hidden="true" />
             <div className="relative mt-2 flex h-[132px] w-[132px] items-center justify-center">
               <span
                 className="pointer-events-none absolute -right-4 -top-2 h-[66px] w-[66px] rounded-full border border-dashed border-[#cad4db]"
@@ -341,10 +341,10 @@ export function OurGoalsSection({ className = "" }: { className?: string }) {
 
           {/* Goal 2 */}
           <div className="flex flex-col items-center">
-            <div className="flex h-[214px] w-[214px] items-center justify-center rounded-full border border-dashed border-[#cfd8df] bg-white px-8 text-center text-[12px] font-normal leading-[1.38] text-[#1f242a] sm:h-[224px] sm:w-[224px]">
+            <div className="flex h-[214px] w-[214px] items-center justify-center rounded-full border border-dashed border-[#cfd8df] bg-white px-8 text-center text-[12px] font-normal leading-[1.38] text-theme-ink sm:h-[224px] sm:w-[224px]">
               Fostering a healthy and responsible community
             </div>
-            <span className="h-[98px] w-px bg-[#b7d9ea]" aria-hidden="true" />
+            <span className="h-[98px] w-px bg-theme-accent" aria-hidden="true" />
             <div className="relative mt-2 flex h-[156px] w-[156px] items-center justify-center">
               <span
                 className="pointer-events-none absolute -left-5 bottom-2 h-[72px] w-[72px] rounded-full border border-dashed border-[#cad4db]"
@@ -358,16 +358,16 @@ export function OurGoalsSection({ className = "" }: { className?: string }) {
 
           {/* Goal 3 */}
           <div className="flex flex-col items-center">
-            <div className="flex h-[214px] w-[214px] items-center justify-center rounded-full border border-[#eceea6] bg-white px-8 text-center text-[12px] font-normal leading-[1.38] text-[#1f242a] sm:h-[224px] sm:w-[224px]">
+            <div className="flex h-[214px] w-[214px] items-center justify-center rounded-full border border-[#eceea6] bg-white px-8 text-center text-[12px] font-normal leading-[1.38] text-theme-ink sm:h-[224px] sm:w-[224px]">
               Striving for innovation and development of medical science:
             </div>
-            <span className="h-[52px] w-px bg-[#b7d9ea]" aria-hidden="true" />
+            <span className="h-[52px] w-px bg-theme-accent" aria-hidden="true" />
             <div className="relative mt-2 flex h-[132px] w-[132px] items-center justify-center">
               <span
                 className="pointer-events-none absolute -left-3 -top-2 h-[54px] w-[54px] rounded-full border border-dashed border-[#cad4db]"
                 aria-hidden="true"
               />
-              <div className="relative z-10 flex h-full w-full items-center justify-center rounded-full bg-[#7ec7e7] px-5 text-center text-[9.5px] leading-[1.38] text-white">
+              <div className="relative z-10 flex h-full w-full items-center justify-center rounded-full bg-theme-primary px-5 text-center text-[9.5px] leading-[1.38] text-white">
                 Supporting scientific research and medical discoveries
               </div>
             </div>
@@ -384,7 +384,7 @@ export function OurTeamSection({ className = "" }: { className?: string }) {
     <section
       id="team"
       aria-labelledby="our-team-heading"
-      className={`overflow-x-clip bg-white px-4 py-16 sm:px-8 sm:py-24 ${className}`}
+      className={`overflow-x-clip bg-theme-bg px-4 py-16 sm:px-8 sm:py-24 ${className}`}
     >
       <div className="mx-auto max-w-[1220px]">
         <div className="grid gap-12 lg:grid-cols-[290px_minmax(0,1fr)] lg:items-center lg:gap-16">
@@ -397,7 +397,7 @@ export function OurTeamSection({ className = "" }: { className?: string }) {
             <div className="relative mx-auto flex w-full max-w-[260px] items-center justify-center gap-3 overflow-hidden py-6 lg:mx-0">
               {/* Thin vertical accent rail with chevron */}
               <div
-                className="absolute left-0 top-10 bottom-10 flex flex-col items-center justify-center border-l border-[#d8eaf3] pl-1 text-[#86c2de]"
+                className="absolute left-0 top-10 bottom-10 flex flex-col items-center justify-center border-l border-[#d8eaf3] pl-1 text-theme-accent"
                 aria-hidden="true"
               >
                 <ChevronUp className="h-2.5 w-2.5" strokeWidth={2} />
@@ -426,7 +426,7 @@ export function OurTeamSection({ className = "" }: { className?: string }) {
                       <span className="mt-1.5 text-[8.5px] font-medium text-[#2c3640]">
                         {doc.specialty}
                       </span>
-                      <span className="mt-1.5 inline-flex w-full items-center justify-center rounded-full bg-[#8ecae6] px-2 py-1 text-[7.5px] font-medium uppercase tracking-[0.06em] text-white">
+                      <span className="mt-1.5 inline-flex w-full items-center justify-center rounded-full bg-theme-primary px-2 py-1 text-[7.5px] font-medium uppercase tracking-[0.06em] text-white">
                         CHECK IN
                       </span>
                     </div>
@@ -453,7 +453,7 @@ export function OurTeamSection({ className = "" }: { className?: string }) {
                       <span className="mt-1.5 text-[8.5px] font-medium text-[#2c3640]">
                         {doc.specialty}
                       </span>
-                      <span className="mt-1.5 inline-flex w-full items-center justify-center rounded-full bg-[#8ecae6] px-2 py-1 text-[7.5px] font-medium uppercase tracking-[0.06em] text-white">
+                      <span className="mt-1.5 inline-flex w-full items-center justify-center rounded-full bg-theme-primary px-2 py-1 text-[7.5px] font-medium uppercase tracking-[0.06em] text-white">
                         CHECK IN
                       </span>
                     </div>
@@ -477,9 +477,9 @@ export function OurTeamSection({ className = "" }: { className?: string }) {
           <div className="max-w-[700px]">
             <h2
               id="our-team-heading"
-              className="text-[2.15rem] font-normal leading-[1.09] tracking-[-0.038em] text-[#1f242a] sm:text-[2.85rem] lg:text-[3.3rem]"
+              className="text-[2.15rem] font-normal leading-[1.09] tracking-[-0.038em] text-theme-ink sm:text-[2.85rem] lg:text-[3.3rem]"
             >
-              <span className="text-[#86c2de]">At Lifecare Hospital,</span> our success is driven
+              <span className="text-theme-accent">At Lifecare Hospital,</span> our success is driven
               by the expertise and commitment of our medical team.
             </h2>
 
@@ -491,17 +491,17 @@ export function OurTeamSection({ className = "" }: { className?: string }) {
             <div className="mt-8 flex flex-wrap items-center gap-6">
               <Link
                 href="/dashboard/staff"
-                className="inline-flex items-center gap-3 rounded-full border border-[#ecf1f5] bg-[#f4f7f9] py-2 pl-5 pr-2 text-[12px] font-medium text-[#1f242a] transition hover:border-[#b9dff0] hover:bg-[#edf6fb]"
+                className="inline-flex items-center gap-3 rounded-full border border-[#ecf1f5] bg-[#f4f7f9] py-2 pl-5 pr-2 text-[12px] font-medium text-theme-ink transition hover:border-[#b9dff0] hover:bg-[#edf6fb]"
               >
                 <span>Our team</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#78bfe0] shadow-xs">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-theme-accent-strong shadow-xs">
                   <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
                 </span>
               </Link>
 
               <Link
                 href="/modules/clinical/lab"
-                className="text-[12px] font-medium text-[#6f7e8a] underline decoration-[#c6d1d9] underline-offset-4 transition hover:text-[#1f242a] hover:decoration-[#78bfe0]"
+                className="text-[12px] font-medium text-[#6f7e8a] underline decoration-[#c6d1d9] underline-offset-4 transition hover:text-theme-ink hover:decoration-[#78bfe0]"
               >
                 Labs
               </Link>
