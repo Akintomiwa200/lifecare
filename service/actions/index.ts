@@ -36,6 +36,7 @@ import {
   createVisit,
   releaseBed,
   registerPatient,
+  updatePatient,
 } from "../domains/patient-administration";
 import { syncIntegration, updateSetting } from "../domains/it-core";
 
@@ -52,6 +53,18 @@ export const actionSchema = z.discriminatedUnion("type", [
     dateOfBirth: z.string().optional(),
     insuranceProvider: z.string().optional(),
     bloodGroup: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("update_patient"),
+    patientId: z.string().min(1),
+    firstName: z.string().max(80).optional(),
+    lastName: z.string().max(80).optional(),
+    gender: z.string().max(10).optional(),
+    phone: z.string().max(40).optional(),
+    email: z.string().max(120).optional(),
+    dateOfBirth: z.string().max(40).optional(),
+    insuranceProvider: z.string().max(120).optional(),
+    bloodGroup: z.string().max(20).optional(),
   }),
   z.object({
     type: z.literal("create_visit"),
@@ -78,11 +91,13 @@ export const actionSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("book_appointment"),
-    patientName: z.string().min(1).max(120),
-    phone: z.string().min(5).max(40),
-    department: z.string().min(1),
+    patientId: z.string().optional(),
+    patientName: z.string().max(120).optional(),
+    phone: z.string().max(40).optional(),
+    department: z.string().min(1).max(120),
     scheduledAt: z.string().min(1),
-    channel: z.string().optional(),
+    channel: z.string().max(30).optional(),
+    notes: z.string().max(500).optional(),
   }),
   z.object({
     type: z.literal("confirm_appointment"),
@@ -267,6 +282,9 @@ export async function executeAction(input: unknown, context: ActionContext): Pro
     switch (action.type) {
       case "register_patient":
         event = (await registerPatient(action, ctx)).event;
+        break;
+      case "update_patient":
+        event = (await updatePatient(action, ctx)).event;
         break;
       case "create_visit":
         event = (await createVisit(action, ctx)).event;

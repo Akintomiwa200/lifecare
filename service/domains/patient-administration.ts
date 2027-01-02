@@ -55,6 +55,83 @@ export async function registerPatient(
   };
 }
 
+export async function updatePatient(
+  input: {
+    patientId: string;
+    firstName?: string;
+    lastName?: string;
+    gender?: string;
+    phone?: string;
+    email?: string;
+    dateOfBirth?: string;
+    insuranceProvider?: string;
+    bloodGroup?: string;
+  },
+  ctx: DomainContext,
+): Promise<{ patient: Patient; event: RealtimeEvent }> {
+  const org = await requireTenantOrg(ctx);
+  const existing = await assertOrgEntity("Patient", input.patientId, org.id);
+  const patch: Partial<Omit<Patient, "id" | "orgId" | "mrn" | "createdAt">> = {};
+
+  if (input.firstName !== undefined) {
+    const firstName = input.firstName.trim();
+    if (!firstName || firstName.length > 80) throw new Error("First name must be 1–80 characters.");
+    patch.firstName = firstName;
+  }
+  if (input.lastName !== undefined) {
+    const lastName = input.lastName.trim();
+    if (!lastName || lastName.length > 80) throw new Error("Last name must be 1–80 characters.");
+    patch.lastName = lastName;
+  }
+  if (input.gender !== undefined) {
+    const gender = input.gender.trim();
+    if (!gender || gender.length > 10) throw new Error("Gender is required (1–10 characters).");
+    patch.gender = gender;
+  }
+  if (input.phone !== undefined) {
+    const phone = input.phone.trim();
+    if (phone.length < 5 || phone.length > 40) throw new Error("Phone must be 5–40 characters.");
+    patch.phone = phone;
+  }
+  if (input.email !== undefined) {
+    const email = input.email.trim();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address or leave it blank.");
+    patch.email = email || null;
+  }
+  if (input.dateOfBirth !== undefined) {
+    const dob = input.dateOfBirth.trim();
+    if (!dob) {
+      patch.dateOfBirth = null;
+    } else {
+      const parsed = new Date(dob.length === 10 ? `${dob}T00:00:00.000Z` : dob);
+      if (Number.isNaN(parsed.getTime())) throw new Error("Enter a valid date of birth.");
+      patch.dateOfBirth = parsed.toISOString();
+    }
+  }
+  if (input.insuranceProvider !== undefined) {
+    patch.insuranceProvider = input.insuranceProvider.trim() || null;
+  }
+  if (input.bloodGroup !== undefined) {
+    patch.bloodGroup = input.bloodGroup.trim() || null;
+  }
+
+  const patient = await adapter.patch("Patient", existing.id, patch);
+  if (!patient) throw new Error("Patient not found in this hospital.");
+  return {
+    patient,
+    event: makeEvent({
+      orgId: org.id,
+      domain: "patient",
+      module: "patient-profile",
+      action: "UPDATE_PATIENT",
+      entityType: "Patient",
+      entityId: patient.id,
+      summary: `Patient profile updated for ${patient.firstName} ${patient.lastName} (${patient.mrn})`,
+      actor: ctx.actor,
+    }),
+  };
+}
+
 export async function createVisit(
   input: {
     patientId: string;
@@ -158,25 +235,61 @@ export async function releaseBed(bedId: string, ctx: DomainContext): Promise<{ b
 
 export async function bookAppointment(
   input: {
-    patientName: string;
-    phone: string;
+    patientId?: string;
+    patientName?: string;
+    phone?: string;
     department: string;
     scheduledAt: string;
     channel?: string;
+    notes?: string;
   },
   ctx: DomainContext,
 ): Promise<{ appointment: Appointment; event: RealtimeEvent }> {
   const org = await requireTenantOrg(ctx);
+  const department = input.department.trim();
+  if (!department || department.length > 120) throw new Error("Department is required (1–120 characters).");
+
+  const scheduledDate = new Date(input.scheduledAt);
+  if (Number.isNaN(scheduledDate.getTime())) throw new Error("Choose a valid appointment date and time.");
+
+  let patient: Patient | null = null;
+  const requestedPatientId = input.patientId?.trim();
+  if (requestedPatientId) {
+    // Hard requirement: linked patient must exist inside the active hospital tenant.
+    patient = await assertOrgEntity("Patient", requestedPatientId, org.id);
+  } else {
+    const name = input.patientName?.trim() ?? "";
+    const phone = input.phone?.trim() ?? "";
+    if (name.length < 1 || name.length > 120) throw new Error("Patient name is required (1–120 characters).");
+    if (phone.length < 5 || phone.length > 40) throw new Error("Patient phone must be 5–40 characters.");
+
+    // Legacy name/phone booking: auto-link a unique matching hospital patient by phone.
+    const digits = phone.replace(/\D/g, "");
+    if (digits.length >= 5) {
+      const candidates = (await adapter.all("Patient")).filter(
+        (p) => p.orgId === org.id && p.phone.replace(/\D/g, "") === digits,
+      );
+      if (candidates.length === 1) patient = candidates[0];
+    }
+  }
+
+  const patientName = patient
+    ? `${patient.firstName} ${patient.lastName}`.trim()
+    : (input.patientName ?? "").trim();
+  const phone = patient ? patient.phone : (input.phone ?? "").trim();
+  const channel = input.channel?.trim() || "ONLINE";
+  const notes = input.notes?.trim() || null;
+
   const appointment = await adapter.insert("Appointment", {
     orgId: org.id,
-    patientId: null,
-    patientName: input.patientName,
-    phone: input.phone,
-    department: input.department,
-    channel: input.channel ?? "ONLINE",
+    patientId: patient ? patient.id : null,
+    patientName,
+    phone,
+    department,
+    channel,
     status: "BOOKED",
-    scheduledAt: input.scheduledAt,
-    notes: null,
+    scheduledAt: scheduledDate.toISOString(),
+    notes,
     createdAt: new Date().toISOString(),
   });
   return {
@@ -188,7 +301,7 @@ export async function bookAppointment(
       action: "BOOK_APPOINTMENT",
       entityType: "Appointment",
       entityId: appointment.id,
-      summary: `${appointment.patientName} booked for ${appointment.department}`,
+      summary: `${appointment.patientName}${patient ? ` (${patient.mrn})` : ""} booked for ${appointment.department}`,
       actor: ctx.actor,
     }),
   };

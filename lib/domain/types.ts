@@ -289,6 +289,7 @@ export type Snapshot = {
 
 export type ActionType =
   | "register_patient"
+  | "update_patient"
   | "create_visit"
   | "update_visit_status"
   | "assign_bed"

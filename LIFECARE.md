@@ -9,7 +9,7 @@ Built with **Next.js 16.5.3** (App Router, Cache Components-compatible patterns,
 | Document | Focus |
 | --- | --- |
 | [README.md](./README.md) | Setup, quick start, demo accounts, RBAC matrix, plans, env vars, email/SMS setup, full HTTP API reference, deployment checklist, troubleshooting |
-| **LIFECARE.md** (this file) | Internal architecture, domain model, Prisma 8 contract, data adapters, auth store, scoping, 17 action workflows, provisioning, real-time bus & SSE |
+| **LIFECARE.md** (this file) | Internal architecture, domain model, Prisma 8 contract, data adapters, auth store, scoping, 18 action workflows, provisioning, real-time bus & SSE |
 | [AGENTS.md](./AGENTS.md) | AI agent / engineering invariants, commands, Next.js 16 & Prisma 8 rules, schema-change checklist |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development workflow, coding standards, PR expectations |
 | [SECURITY.md](./SECURITY.md) | Threat model, session/code cryptography, tenant isolation guarantees, secret handling, vulnerability reporting |
@@ -27,7 +27,7 @@ Built with **Next.js 16.5.3** (App Router, Cache Components-compatible patterns,
 - [5. Data Access Layer (`DataAdapter`)](#5-data-access-layer-dataadapter)
 - [6. Identity Store (`AuthStore`) and Session Resolution](#6-identity-store-authstore-and-session-resolution)
 - [7. RBAC, Tenant Scoping, and Snapshots](#7-rbac-tenant-scoping-and-snapshots)
-- [8. Domain Workflows and the 17 Action Types](#8-domain-workflows-and-the-17-action-types)
+- [8. Domain Workflows and the 18 Action Types](#8-domain-workflows-and-the-18-action-types)
 - [9. Seeding, Provisioning, and Bootstrap](#9-seeding-provisioning-and-bootstrap)
 - [10. Real-Time Architecture](#10-real-time-architecture)
 - [11. Authentication and Code Delivery Flows](#11-authentication-and-code-delivery-flows)
@@ -59,7 +59,7 @@ Lifecare separates **HTTP transport** (`app/api/**/route.ts`, kept thin) from **
 │ Application Services (`service/`)                                            │
 │   auth/       signup, verify-code, password & OTP login, Google login, reset  │
 │   platform/   tenants, subscriptions, managed users, settings, audit events  │
-│   actions/    Zod actionSchema (17 types), ACTION_PERMISSION RBAC, dispatch   │
+│   actions/    Zod actionSchema (18 types), ACTION_PERMISSION RBAC, dispatch   │
 │   domains/    DomainContext ({orgId, actor, role}), tenant FK checks, workflows│
 │   snapshot/   buildSnapshot / computeMetrics over filtered tenantState       │
 └───────────────┬──────────────────────────────┬────────────────────────────────┘
@@ -398,7 +398,7 @@ Because `resolveViewerByToken` re-reads `AuthUser` and `Organization` on every r
 - **`ROLE_PERMISSIONS`:** `SUPER_ADMIN` gets all 19 (including `platform:manage`); `HOSPITAL_ADMIN` gets the other 18 (everything except `platform:manage`). Clinical/operational roles receive subsets (see the Roles section of [README.md](./README.md#multi-tenancy-roles-and-permissions)).
 - **`ROLE_MODULES`:** `"*"` for `SUPER_ADMIN` and `HOSPITAL_ADMIN` (all 29 slugs via `moduleSlugsForRole`), explicit slug arrays for the other 8 roles (`canAccessModule` returns `false` for slugs not in `getModule` even if listed).
 - **`ROLE_TABLES`:** per-role table allowlists used by `tablesForRole(role)` (fallback `["Organization", "Department", "StaffUser", "RealtimeEvent"]`). Admins get all 20; clinical roles omit billing/claims/PO tables; Cashier omits `ClinicalRecord`/`ClinicalOrder`/`Claim` etc.
-- **`ACTION_PERMISSION` & `canPerformAction(role, type)`:** maps each of the 17 `ActionType`s to its required `Permission`. `canPerformAction` delegates to `hasPermission(role, ACTION_PERMISSION[type])`.
+- **`ACTION_PERMISSION` & `canPerformAction(role, type)`:** maps each of the 18 `ActionType`s to its required `Permission`. `canPerformAction` delegates to `hasPermission(role, ACTION_PERMISSION[type])`.
 
 ### Defense-in-Depth Enforcement Points
 
@@ -447,7 +447,7 @@ Because `computeMetrics` only sees the already-filtered, already-role-stripped `
 
 ---
 
-## 8. Domain Workflows and the 17 Action Types
+## 8. Domain Workflows and the 18 Action Types
 
 ### `DomainContext` and Shared Helpers (`service/domains/context.ts`)
 
@@ -471,7 +471,7 @@ Sequence prefixes & starting floors used by workflows:
 `service/index.ts` re-exports `{ adapter, executeAction, getSnapshot, isActionType, actionSchema }` (plus types and snapshot helpers). `executeAction(input: unknown, context: ActionContext)` runs in strict order:
 
 1. **Context presence check:** if `!context?.orgId || !context?.role`, returns `{ ok: false, code: "UNAUTHORIZED", message: "Authentication and hospital context are required.", snapshot: await getSnapshot(DEFAULT_ORG.id, "CASHIER") }`.
-2. **Zod validation (`actionSchema.safeParse(input)`):** `z.discriminatedUnion("type", [...17 schemas])`. Failure returns `{ ok: false, code: "INVALID_INPUT", message: firstIssueMessage, snapshot: await scopedSnapshot() }`. `z.coerce.number()` on numeric fields (`delta`, `amountCents`, `totalCents`) coerces numeric strings.
+2. **Zod validation (`actionSchema.safeParse(input)`):** `z.discriminatedUnion("type", [...18 schemas])`. Failure returns `{ ok: false, code: "INVALID_INPUT", message: firstIssueMessage, snapshot: await scopedSnapshot() }`. `z.coerce.number()` on numeric fields (`delta`, `amountCents`, `totalCents`) coerces numeric strings.
 3. **`canPerformAction(context.role, action.type)`:** failure returns `{ ok: false, code: "FORBIDDEN", message: 'Your role (<Role Label>) is not permitted to perform "<Permission Label>".', snapshot }`.
 4. **Radiologist order creation restriction:** `create_order` with `context.role === "RADIOLOGIST"` and `action.orderType.toUpperCase() !== "RADIOLOGY"` returns `code: "FORBIDDEN"`, `message: "Radiologists may only create RADIOLOGY orders."`, and `snapshot`.
 5. **Domain dispatch (`try { switch (action.type) ... } catch`)**: runs the matching domain service function with `{ orgId, actor, role }`. Any thrown `Error` is caught and returned as `{ ok: false, code: "ACTION_FAILED", message: error.message, snapshot: await scopedSnapshot() }`.
@@ -480,18 +480,19 @@ Sequence prefixes & starting floors used by workflows:
 
 > **Event persistence vs broadcast:** `recordPlatformEvent` (`lib/data/provisioning.ts`) inserts `RealtimeEvent` audit rows directly via `adapter.insert` **without** broadcasting on `realtimeBus` — clients pick them up on next `refresh()` / page refresh. Only `executeAction` → `recordEvent` (and explicit `emitRealtimeEvent` callers) push live `event` frames. Auth and platform services additionally emit ephemeral `control` messages (`tenant_created`, `tenant_updated`, `access_changed`, `session_revoked` on password reset, `user_updated`) to trigger immediate client `syncViewer()` / `refresh()` / `router.refresh()` behavior.
 
-### Complete Action Reference (All 17 Types)
+### Complete Action Reference (All 18 Types)
 
 Roles listed below derive directly from `ROLE_PERMISSIONS` (every role with the mapped permission passes `canPerformAction`). Domain-specific checks (`assertOrgEntity`, `canResultOrderType`, Radiologist restriction) apply in addition.
 
 | `type` | Zod fields (`type` omitted) | Permission (`ACTION_PERMISSION`) | Roles allowed by `ACTION_PERMISSION` | Domain fn (file) & FK / domain checks | Writes & event (`domain` / `module` / `action`) |
 | --- | --- | --- | --- | --- | --- |
 | `register_patient` | `firstName` (1–80), `lastName` (1–80), `gender` (1–10), `phone` (5–40); opt `dateOfBirth`, `insuranceProvider`, `bloodGroup` | `patients:write` | Super Admin, Hospital Admin, Doctor, Nurse, Receptionist | `registerPatient` (`patient-administration.ts`); `requireTenantOrg`; per-org MRN `MRN-<yr>-` from 1001; `insuranceProvider` default `"Self-Pay"`, `email: null`, `status: "ACTIVE"` | Insert `Patient`; `patient` / `patient-profile` / `REGISTER_PATIENT` |
+| `update_patient` | `patientId`; opt `firstName` (≤80, domain 1–80), `lastName` (≤80, domain 1–80), `gender` (≤10, domain 1–10), `phone` (≤40, domain 5–40), `email` (≤120, valid email or `""`), `dateOfBirth` (≤40, ISO or `""`), `insuranceProvider` (≤120), `bloodGroup` (≤20) | `patients:write` | Super Admin, Hospital Admin, Doctor, Nurse, Receptionist | `updatePatient` (`patient-administration.ts`); `assertOrgEntity("Patient")` (same hospital); domain validates trimmed lengths/email/DOB; patches only supplied fields (`""` clears nullable email/DOB/payer/blood group) | Patch `Patient`; `patient` / `patient-profile` / `UPDATE_PATIENT` |
 | `create_visit` | `patientId`, `visitType`, `department`; opt `chiefComplaint` (≤300), `triageLevel` | `visits:write` | Super Admin, Hospital Admin, Doctor, Nurse, Receptionist | `createVisit`; `assertOrgEntity("Patient")`; `status` = `"TRIAGE"` if `triageLevel` provided else `"REGISTERED"`; `visitNumber` `VIS-` from 5000 | Insert `Visit` (`arrivedAt` now); `patient` / `registration` / `CREATE_VISIT` |
 | `update_visit_status` | `visitId`, `status` | `visits:status` | Super Admin, Hospital Admin, Doctor, Nurse | `updateVisitStatus` (`clinical.ts`); `assertOrgEntity("Visit")`; sets `dischargedAt` to now if `status === "DISCHARGED"` else `null` | Patch `Visit.status`/`dischargedAt`; `clinical` / `emergency` (when visit `visitType` is `EMERGENCY` or `CRITICAL`) or `outpatient` / `UPDATE_VISIT_STATUS` |
 | `assign_bed` | `bedId`, `patientId`; opt `visitId` | `beds:write` | Super Admin, Hospital Admin, Doctor, Nurse, Receptionist | `assignBed`; `assertOrgEntity` on `Bed`, `Patient`, and `Visit` (if `visitId`); sets `status: "OCCUPIED"` | Patch `Bed` (`patientId`, `visitId ?? null`, `updatedAt`); `patient` / `bed-management` / `ASSIGN_BED` |
 | `release_bed` | `bedId` | `beds:write` | Super Admin, Hospital Admin, Doctor, Nurse, Receptionist | `releaseBed`; `assertOrgEntity("Bed")` | Patch `Bed` (`status: "AVAILABLE"`, `patientId: null`, `visitId: null`, `updatedAt`); `patient` / `bed-management` / `RELEASE_BED` |
-| `book_appointment` | `patientName` (1–120), `phone` (5–40), `department`, `scheduledAt`; opt `channel` | `appointments:write` | Super Admin, Hospital Admin, Doctor, Nurse, Receptionist | `bookAppointment`; `channel` defaults to `"ONLINE"`, `patientId: null` (booking by name/phone, not linked to MRN), `status: "BOOKED"` | Insert `Appointment`; `patient` / `online-registration` / `BOOK_APPOINTMENT` |
+| `book_appointment` | `department` (1–120), `scheduledAt`; opt `patientId`, `patientName` (≤120), `phone` (≤40), `channel` (≤30, default `"ONLINE"`), `notes` (≤500) | `appointments:write` | Super Admin, Hospital Admin, Doctor, Nurse, Receptionist | `bookAppointment`; when `patientId` given `assertOrgEntity("Patient")` enforces same-hospital existence and canonical `patientName`/`phone`/`patientId` are stored (full-page booking at `/modules/patient/online-registration/new` always sends `patientId`); legacy `patientName`+`phone` still supported and auto-links a unique same-org phone match; `status: "BOOKED"` | Insert `Appointment`; `patient` / `online-registration` / `BOOK_APPOINTMENT` |
 | `confirm_appointment` | `appointmentId` | `appointments:write` | Super Admin, Hospital Admin, Doctor, Nurse, Receptionist | `confirmAppointment`; `assertOrgEntity("Appointment")` | Patch `Appointment.status = "CONFIRMED"`; `patient` / `online-registration` / `CONFIRM_APPOINTMENT` |
 | `create_order` | `patientId`, `visitId`, `orderType`, `name`, `orderedBy`; opt `priority` | `orders:create` | Super Admin, Hospital Admin, Doctor, Radiologist *(Radiologist: `orderType` must be `RADIOLOGY`)* | `createOrder`; `assertOrgEntity` `Patient` + `Visit`; `orderType` uppercased; `priority` default `"ROUTINE"`; `status: "ORDERED"`; `orderedBy: ctx.actor \|\| input.orderedBy` | Insert `ClinicalOrder`; `clinical` / `ris-integration` (RADIOLOGY), `pharmacy` (PHARMACY), else `diagnostic-support` / `CREATE_ORDER` |
 | `result_order` | `orderId`, `result` | `orders:result` | Super Admin, Hospital Admin, Pharmacist, Lab Technician, Radiologist *(narrowed by `canResultOrderType`)* | `resultOrder`; `assertOrgEntity("ClinicalOrder")`; **`canResultOrderType`**: admins → any; `LAB_TECHNICIAN` → `LAB`; `RADIOLOGIST` → `RADIOLOGY`; `PHARMACIST` → `PHARMACY`; all other roles → `false` (throws inside domain → `400 ACTION_FAILED`) | Patch `ClinicalOrder` (`status: "RESULTED"`, `result`); event `actor` is `ctx.actor` for pharmacist, else `<actor> (RIS)` / `<actor> (LIS)`; `clinical` / `ris-integration`/`pharmacy`/`diagnostic-support` / `RESULT_ORDER` |
@@ -504,7 +505,7 @@ Roles listed below derive directly from `ROLE_PERMISSIONS` (every role with the 
 | `update_setting` | `key`, `value` (≤300) | `settings:manage` | Super Admin, Hospital Admin | `updateSetting` (`it-core.ts`); upserts `ConfigSetting` matching `key` **and** `orgId` (`category: "GENERAL"` on create) | Insert or patch `ConfigSetting`; `it-core` / `configuration` / `UPDATE_SETTING` |
 | `sync_integration` | `integrationId` | `integrations:manage` | Super Admin, Hospital Admin, Lab Technician, Radiologist, Accountant | `syncIntegration`; `assertOrgEntity("Integration")`; sets `status: "CONNECTED"`, `lastSyncAt` now | Patch `Integration`; `it-core` / `lis-integration` (`LIS`), `ris-integration` (`RIS`), `financial-integration` (`FINANCIAL`), else `dev-ops` / `SYNC_INTEGRATION` |
 
-**Unwired service helper:** `createCrmLead` exists in `service/domains/patient-administration.ts` (inserts `CrmLead` with `stage: "NEW"`, `owner: ctx.actor`) but is **not** one of the 17 `actionSchema` types and has no route caller today. Adding it as an action requires a Zod branch, `ActionType` entry, `ACTION_PERMISSION` entry, and a `case` in `executeAction`.
+**Unwired service helper:** `createCrmLead` exists in `service/domains/patient-administration.ts` (inserts `CrmLead` with `stage: "NEW"`, `owner: ctx.actor`) but is **not** one of the 18 `actionSchema` types and has no route caller today. Adding it as an action requires a Zod branch, `ActionType` entry, `ACTION_PERMISSION` entry, and a `case` in `executeAction`.
 
 ### Known Domain Simplifications (Current Behavior)
 

@@ -1,5 +1,5 @@
 import type { Viewer } from "./types";
-import { accessibleDomains, hasPermission, type Permission } from "./permissions";
+import { accessibleDomains, hasPermission, tablesForRole, type Permission } from "./permissions";
 
 export type SidebarItem = {
   label: string;
@@ -43,6 +43,15 @@ export function getSidebarSections(viewer: Viewer): SidebarSection[] {
   const hospitalItems: SidebarItem[] = [
     { label: viewer.isSuperAdmin ? "Hospital Command Dashboard" : "Dashboard Overview", href: "/dashboard", icon: "LayoutDashboard", exact: true },
   ];
+  if (viewer.activeOrgId && tablesForRole(viewer.role).includes("Patient")) {
+    hospitalItems.push({ label: "Patients", href: "/dashboard/patients", icon: "Users" });
+  }
+  if (viewer.activeOrgId && (viewer.role === "DOCTOR" || viewer.role === "RECEPTIONIST")) {
+    hospitalItems.push({ label: "Schedule", href: "/schedule", icon: "CalendarCheck" });
+  }
+  if (viewer.activeOrgId && can("appointments:write")) {
+    hospitalItems.push({ label: "New Appointment", href: "/modules/patient/online-registration/new", icon: "CalendarCheck" });
+  }
   if (can("users:manage")) {
     hospitalItems.push({ label: "Staff & Approvals", href: "/dashboard/staff", icon: "UserCog" });
   }
@@ -93,6 +102,10 @@ export function getAllowedDomainGroups(viewer: Viewer) {
 
 export function getDashboardPageMeta(pathname: string): { title: string; subtitle: string } | null {
   const map: Record<string, { title: string; subtitle: string }> = {
+      "/schedule": {
+        title: "Schedule",
+        subtitle: "Live appointment calendar",
+      },
     "/dashboard": {
       title: "Dashboard Overview",
       subtitle: "Real-time operations tailored to your role and hospital context",
@@ -129,6 +142,25 @@ export function getDashboardPageMeta(pathname: string): { title: string; subtitl
       title: "Account & Security",
       subtitle: "Your profile, active role permissions and password management",
     },
+    "/dashboard/patients": {
+      title: "Patients",
+      subtitle: "Hospital patient directory — open any patient for their exclusive record and subpages",
+    },
+    "/modules/patient/online-registration/new": {
+      title: "New Appointment",
+      subtitle: "Book an appointment for an existing patient registered at this hospital",
+    },
+    "/dashboard/appointments/new": {
+      title: "New Appointment",
+      subtitle: "Book an appointment for an existing patient registered at this hospital",
+    },
   };
-  return map[pathname] ?? null;
+  if (map[pathname]) return map[pathname];
+  if (pathname.startsWith("/dashboard/patients/")) {
+    return {
+      title: "Patient Record",
+      subtitle: "Exclusive patient chart — demographics, appointments, visits, medical records, orders and billing",
+    };
+  }
+  return null;
 }

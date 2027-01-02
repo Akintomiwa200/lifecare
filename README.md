@@ -165,7 +165,7 @@ Admins (`SUPER_ADMIN` and `HOSPITAL_ADMIN`) have `"*"` access to all **29 module
 | Role | Module Count | Accessible Module Slugs (`ROLE_MODULES[role]`) |
 | --- | --- | --- |
 | `SUPER_ADMIN`, `HOSPITAL_ADMIN` | **29** (`"*"`) | All modules across all 4 domains |
-| `DOCTOR` | 11 | `patient-profile`, `bed-management`, `critical-care`, `diagnostic-support`, `emergency`, `electronic-medical-record`, `outpatient`, `operating-theatre`, `delivery-room`, `inpatient`, `analytics` |
+| `DOCTOR` | 15 | `patient-profile`, `online-registration`, `registration`, `electronic-medical-record`, `outpatient`, `inpatient`, `emergency`, `critical-care`, `bed-management`, `operating-theatre`, `delivery-room`, `diagnostic-support`, `pharmacy`, `catalogue`, `analytics` |
 | `NURSE` | 9 | `patient-profile`, `bed-management`, `critical-care`, `emergency`, `electronic-medical-record`, `outpatient`, `operating-theatre`, `delivery-room`, `inpatient` |
 | `PHARMACIST` | 5 | `pharmacy`, `warehouse-inventory`, `catalogue`, `patient-profile`, `purchasing` |
 | `LAB_TECHNICIAN` | 3 | `diagnostic-support`, `lis-integration`, `patient-profile` |
@@ -516,11 +516,11 @@ All API endpoints return JSON (except `/api/realtime/stream`, which streams `tex
 
 ### Domain Action Types (`ActionType`)
 
-`ACTION_PERMISSION` maps all 17 action types to their required permission:
+`ACTION_PERMISSION` maps all 18 action types to their required permission:
 
 | Permission | Action Types |
 | --- | --- |
-| `patients:write` | `register_patient` |
+| `patients:write` | `register_patient`, `update_patient` |
 | `visits:write` | `create_visit` |
 | `visits:status` | `update_visit_status` |
 | `beds:write` | `assign_bed`, `release_bed` |

@@ -46,7 +46,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **`service/`**
   - `auth/index.ts` — signup (hospital & staff via code payload in `VerificationCode`), `verifySignupCode`, password & OTP login, resend, forgot/reset password, change password, logout, `AuthFlowError(message, status, code)`, `toSafeAuthUser`.
   - `platform/index.ts` — tenant CRUD (`listTenants`, `createTenantByOwner`, `updateTenantByOwner`), `getPlatformOverview`, user management (`listManagedUsers`, `createManagedUser`, `updateManagedUser`), `updateTenantSettingsByAdmin`, `listAuditEvents`.
-  - `actions/index.ts` — Zod `actionSchema` (17 `ActionType`s), `ACTION_PERMISSION` + fine-grained order checks, domain dispatch, `getSnapshot(orgId, role)` (filters by `orgId` and strips `ROLE_TABLES` **before** `buildSnapshot()`).
+  - `actions/index.ts` — Zod `actionSchema` (18 `ActionType`s), `ACTION_PERMISSION` + fine-grained order checks, domain dispatch, `getSnapshot(orgId, role)` (filters by `orgId` and strips `ROLE_TABLES` **before** `buildSnapshot()`).
   - `domains/` — use cases scoped by `DomainContext` (`{ orgId, actor, role }`) using `requireTenantOrg(ctx)` and `assertOrgEntity(table, id, ctx.orgId)` for same-tenant FK checks.
   - `snapshot/metrics.ts` — KPI/chart derivation from the already-filtered `tenantState`.
 - **`lib/`**

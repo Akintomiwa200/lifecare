@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useSyncExternalStore } from "react";
 import { Activity, ChevronLeft, ChevronRight, LayoutDashboard, Layers3, Settings2 } from "lucide-react";
+import { HospitalMark } from "./hospital-mark";
 
 const photoEvent = "lifecare-profile-photo";
 const subscribePhoto = (callback: () => void) => {
@@ -31,12 +32,12 @@ export function SidebarAvatar({ name, userId, orb = false, className }: { name: 
   return <span className={`${base} ${sizing}`} aria-label={`${name} profile`}>{photo ? <Image src={photo} alt="" fill sizes="38px" unoptimized className="object-cover" /> : initials}</span>;
 }
 
-export function SidebarRail({ name, userId, compact, onToggle, onModules, pathname }: {
-  name: string; userId: string; compact: boolean; onToggle: () => void; onModules: () => void; pathname: string;
+export function SidebarRail({ hospitalName, compact, onToggle, onModules, pathname }: {
+  hospitalName: string; compact: boolean; onToggle: () => void; onModules: () => void; pathname: string;
 }) {
   return (
-    <div className="relative flex w-[60px] flex-none flex-col items-center gap-[9px] border-r border-theme-border-strong bg-[color-mix(in_srgb,var(--theme-primary)_10%,var(--theme-surface))] px-2 py-[18px] max-[1023px]:hidden">
-      <Link href="/dashboard/account" className="inline-flex" title="Account settings"><SidebarAvatar name={name} userId={userId} /></Link>
+    <div className="relative flex w-[60px] flex-none flex-col items-center gap-[9px] bg-[color-mix(in_srgb,var(--theme-primary)_10%,var(--theme-surface))] px-2 py-[18px] max-[1023px]:hidden">
+      <Link href="/dashboard" className="inline-flex" title={hospitalName} aria-label={hospitalName}><HospitalMark className="size-9" /></Link>
       <button type="button" className="absolute right-[-10px] top-[29px] z-[2] grid size-[21px] cursor-pointer place-items-center rounded-full border border-theme-border-strong bg-theme-surface text-theme-body" onClick={onToggle} aria-label={compact ? "Expand sidebar" : "Collapse sidebar"} title={compact ? "Expand sidebar" : "Collapse sidebar"}>
         {compact ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
       </button>
@@ -70,14 +71,16 @@ export function SidebarProfile({ name, email, userId }: { name: string; email: s
     reader.readAsDataURL(file);
   }
   return (
-    <div className="@container relative mx-2.5 mb-3 mt-[22px] aspect-[1.18] rounded-2xl border border-[color-mix(in_srgb,var(--theme-border-strong)_55%,var(--theme-surface))] bg-[linear-gradient(145deg,var(--theme-surface),var(--theme-surface-muted))] p-[10%_9%_8%]">
-      <label className="absolute right-[9cqw] top-[-15cqw] inline-flex cursor-pointer rounded-full focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-theme-primary-hover" title="Change profile photo">
-        <SidebarAvatar name={name} userId={userId} orb className="h-auto w-[34cqw] text-[11cqw]" />
-        <input type="file" className="absolute size-px opacity-0" accept="image/jpeg,image/png,image/webp" aria-label="Change profile photo" onChange={(e) => { updatePhoto(e.target.files?.[0]); e.target.value = ""; }} />
-      </label>
-      <div className="min-w-0"><strong className="block max-w-[65%] overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1rem,10cqw,1.6rem)] font-bold leading-[1.2] text-theme-ink" title={name}>{name}</strong><span className="mt-[4cqw] block overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.7rem,5.5cqw,0.95rem)] leading-[1.4] text-theme-muted" title={email}>{email}</span></div>
-      <Link href="/dashboard/account" className="mt-[12cqw] inline-flex items-center rounded-full bg-theme-surface px-[1em] py-[0.55em] text-[clamp(0.7rem,6cqw,1rem)] font-[650] text-theme-ink hover:bg-theme-surface-tint">Account settings</Link>
-      {photoMessage && <p className="mt-[7px] text-[0.68rem] text-theme-body" role="status">{photoMessage}</p>}
+    <div className="mt-auto shrink-0 px-2.5 pb-3 pt-12">
+      <div className="@container relative flex aspect-[1.18] flex-col rounded-2xl border border-theme-surface/90 bg-[linear-gradient(145deg,color-mix(in_srgb,var(--theme-surface)_88%,transparent),color-mix(in_srgb,var(--theme-primary)_18%,var(--theme-surface-tint)))] p-[10%_9%_8%] shadow-[inset_0_1px_0_color-mix(in_srgb,var(--theme-surface)_90%,transparent),0_8px_24px_-12px_color-mix(in_srgb,var(--theme-ink)_35%,transparent)] backdrop-blur-lg">
+        <label className="absolute right-[9cqw] top-[-15cqw] inline-flex cursor-pointer rounded-full focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-theme-primary-hover" title="Change profile photo">
+          <SidebarAvatar name={name} userId={userId} orb className="h-auto w-[34cqw] text-[11cqw]" />
+          <input type="file" className="absolute size-px opacity-0" accept="image/jpeg,image/png,image/webp" aria-label="Change profile photo" onChange={(e) => { updatePhoto(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+        <div className="min-w-0"><strong className="block max-w-[65%] overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(1rem,10cqw,1.6rem)] font-bold leading-[1.2] text-theme-ink" title={name}>{name}</strong><span className="mt-[4cqw] block overflow-hidden text-ellipsis whitespace-nowrap text-[clamp(0.7rem,5.5cqw,0.95rem)] leading-[1.4] text-theme-muted" title={email}>{email}</span></div>
+        {photoMessage && <p className="mt-[7px] text-[0.68rem] text-theme-body" role="status">{photoMessage}</p>}
+        <Link href="/dashboard/account" className="mt-auto inline-flex items-center self-start rounded-full bg-theme-surface px-[1em] py-[0.55em] text-[clamp(0.7rem,6cqw,1rem)] font-[650] text-theme-ink hover:bg-theme-surface-tint">Account settings</Link>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,134 @@
+.dashboard {
+  container-type: inline-size;
+  --deep: color-mix(in srgb, var(--theme-primary) 53%, var(--theme-ink));
+  --mid: color-mix(in srgb, var(--theme-accent) 72%, var(--theme-primary));
+  --glass: color-mix(in srgb, var(--theme-surface) 68%, var(--theme-surface-tint));
+  display: grid;
+  gap: 14px;
+  color: var(--theme-ink);
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 0 0 8px;
+  background: transparent;
+}
+.ribbon {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 79%;
+  height: 77%;
+  z-index: -1;
+  pointer-events: none;
+}
+.heroGrid {
+  display: grid;
+  grid-template-columns: 1.12fr repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+.total {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 6px 18px 0;
+}
+.heroCard {
+  display: flex;
+  min-width: 0;
+  min-height: 165px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid color-mix(in srgb, var(--theme-surface) 75%, transparent);
+  border-radius: 19px;
+  padding: clamp(12px, 1.6vw, 22px);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--theme-surface) 90%, transparent), color-mix(in srgb, var(--theme-surface-tint) 70%, transparent));
+  backdrop-filter: blur(14px);
+}
+.card {
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--theme-surface) 80%, var(--theme-border-strong));
+  border-radius: 19px;
+  background: linear-gradient(140deg, var(--theme-surface), var(--glass));
+  padding: clamp(13px, 1.4vw, 20px);
+}
+.stat {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 108px;
+}
+.stat::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -18px;
+  top: -28px;
+  width: 84px;
+  height: 74px;
+  border-radius: 50%;
+  background: var(--theme-accent-soft);
+  filter: blur(18px);
+  opacity: .7;
+}
+.statsGrid, .lowerGrid, .chartGrid {
+  display: grid;
+  gap: 14px;
+}
+.statsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.chartGrid { grid-template-columns: minmax(190px, 1fr) minmax(0, 2.5fr); }
+.lowerGrid { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) minmax(0, 2fr); }
+.eyebrow { font-size: 12px; font-weight: 650; color: var(--theme-body); }
+.value { font-size: clamp(24px, 2.8vw, 42px); font-weight: 750; letter-spacing: -.055em; line-height: 1.15; }
+.totalValue { font-size: 28px; font-weight: 750; letter-spacing: -.045em; line-height: 1.15; }
+.muted { font-size: 11px; color: var(--theme-muted); }
+.heading { font-size: 17px; font-weight: 700; letter-spacing: -.035em; }
+.chartArea {
+  display: flex;
+  height: 205px;
+  align-items: stretch;
+  gap: 10px;
+  padding-top: 12px;
+  background: repeating-linear-gradient(to top, transparent 0, transparent 42px, var(--theme-border-strong) 43px, transparent 44px);
+}
+.barColumn { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; gap: 6px; }
+.barSpace { display: flex; flex: 1; width: 100%; align-items: flex-end; justify-content: center; }
+.bar { display: flex; width: 75%; max-width: 28px; flex-direction: column; overflow: hidden; border-radius: 5px 5px 0 0; }
+.ring { display: grid; place-items: center; border-radius: 50%; }
+.pillTrack {
+  display: flex;
+  height: 110px;
+  width: 38px;
+  align-items: flex-end;
+  overflow: hidden;
+  border: 1px solid var(--theme-border-strong);
+  border-radius: 24px;
+  background: var(--theme-surface-tint);
+}
+.map {
+  position: relative;
+  overflow: hidden;
+  min-height: 132px;
+  border-radius: 16px;
+  background-color: var(--theme-surface-soft);
+  background-image: linear-gradient(32deg, transparent 45%, var(--theme-surface) 46%, var(--theme-surface) 49%, transparent 50%), linear-gradient(145deg, transparent 38%, var(--theme-border-strong) 39%, var(--theme-border-strong) 40%, transparent 41%), linear-gradient(85deg, transparent 46%, var(--theme-surface) 47%, var(--theme-surface) 51%, transparent 52%);
+  background-size: 65px 52px, 90px 63px, 48px 70px;
+}
+@container (max-width: 650px) {
+  .statsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lowerGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lowerGrid > :last-child { grid-column: 1 / -1; }
+}
+@container (max-width: 520px) {
+  .heroGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .heroCard { min-height: 145px; }
+  .chartGrid { grid-template-columns: minmax(0, 1fr); }
+  .chartArea { gap: 4px; }
+}
+@container (max-width: 420px) {
+  .lowerGrid { grid-template-columns: minmax(0, 1fr); }
+}

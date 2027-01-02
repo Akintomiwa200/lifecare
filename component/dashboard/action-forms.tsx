@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useLifecare } from "../shared/live-provider";
 import { Field, Panel, PrimaryButton, inputClass } from "../ui";
 import type { ActionInput } from "@/service";
@@ -96,15 +97,6 @@ export function ActionForms({
         { key: "bedId", label: "Available bed", type: "select", options: state.Bed.filter((b) => b.status !== "OCCUPIED").slice(0, 20).map((b) => ({ value: b.id, label: `${b.ward} · ${b.room}-${b.bedNumber}` })) },
         { key: "patientId", label: "Patient", type: "select", options: state.Patient.slice(0, 24).map((p) => ({ value: p.id, label: `${p.firstName} ${p.lastName}` })) },
         { key: "visitId", label: "Visit (optional)", type: "select", options: [{ value: "", label: "None" }, ...state.Visit.slice(0, 20).map((v) => ({ value: v.id, label: v.visitNumber }))] },
-      ],
-    },
-    book_appointment: {
-      label: "Book Appointment",
-      fields: [
-        { key: "patientName", label: "Patient name", placeholder: "Full name" },
-        { key: "phone", label: "Phone", placeholder: "+234 803 000 0000" },
-        { key: "department", label: "Department", type: "select", options: state.Department.map((d) => ({ value: d.name, label: d.name })) },
-        { key: "channel", label: "Channel", type: "select", options: ["ONLINE", "WALK_IN", "REFERRAL"] },
       ],
     },
     create_order: {
@@ -211,6 +203,18 @@ export function ActionForms({
   return (
     <Panel title={title} subtitle={subtitle} padding="none" bodyClassName="divide-y divide-slate-100">
         {visible.map((type) => {
+          if (type === "book_appointment") {
+            return (
+              <Link
+                key={type}
+                href="/modules/patient/online-registration/new"
+                className="flex items-center justify-between px-5 py-3 text-left text-xs font-semibold text-teal-700 hover:bg-slate-50"
+              >
+                <span>Book Appointment — open full booking page</span>
+                <span aria-hidden="true">↗</span>
+              </Link>
+            );
+          }
           const spec = forms[type];
           if (!spec) return null;
           const open = form === type;

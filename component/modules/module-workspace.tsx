@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { DOMAINS, type ModuleDefinition } from "@/lib/domain/domains";
@@ -14,6 +14,8 @@ import { ActivityFeed } from "../dashboard/activity-feed";
 import { OccupancyPanel } from "../dashboard/charts";
 import { Badge, Panel, SecondaryButton } from "../ui";
 import { RecordBrowser } from "./record-browser";
+import { AppointmentsWorkspace } from "./appointments-workspace";
+import { PatientRecordWorkspace } from "./patient-record-workspace";
 
 const EXTRA_TABLES: Record<string, TableName[]> = {
   "patient-profile": ["Patient", "Appointment"],
@@ -81,6 +83,15 @@ function patientName(state: ReturnType<typeof useLifecare>["snapshot"]["state"],
   return p ? `${p.firstName} ${p.lastName}` : "—";
 }
 
+function patientLink(id: string | null | undefined, label: string) {
+  if (!id) return label;
+  return (
+    <Link href={`/dashboard/patients/${encodeURIComponent(id)}`} className="font-semibold text-teal-700 hover:underline">
+      {label}
+    </Link>
+  );
+}
+
 function supplierName(state: ReturnType<typeof useLifecare>["snapshot"]["state"], id: string) {
   return state.Supplier.find((x) => x.id === id)?.name ?? "—";
 }
@@ -128,7 +139,7 @@ function columnsFor(
     case "Visit":
       return [
         { key: "visitNumber", label: "Visit" },
-        { key: "patientId", label: "Patient", render: (r) => patientName(state, String(r.patientId)) },
+        { key: "patientId", label: "Patient", render: (r) => patientLink(r.patientId ? String(r.patientId) : null, patientName(state, String(r.patientId))) },
         { key: "visitType", label: "Type" },
         { key: "department", label: "Department" },
         { key: "triageLevel", label: "Triage" },
@@ -141,12 +152,15 @@ function columnsFor(
         { key: "room", label: "Room" },
         { key: "bedNumber", label: "Bed" },
         badge("status"),
-        { key: "patientId", label: "Patient", render: (r) => patientName(state, r.patientId ? String(r.patientId) : null) },
+        { key: "patientId", label: "Patient", render: (r) => patientLink(r.patientId ? String(r.patientId) : null, patientName(state, r.patientId ? String(r.patientId) : null)) },
         dt("updatedAt"),
       ];
     case "Appointment":
       return [
-        { key: "patientName", label: "Patient" },
+        { key: "patientName", label: "Patient", render: (r) => {
+          const pid = r.patientId ? String(r.patientId) : (state.Patient.find((p) => p.phone === String(r.phone))?.id ?? null);
+          return patientLink(pid, String(r.patientName ?? "—"));
+        } },
         { key: "phone", label: "Phone" },
         { key: "department", label: "Department" },
         { key: "channel", label: "Channel" },
@@ -164,7 +178,7 @@ function columnsFor(
       ];
     case "ClinicalRecord":
       return [
-        { key: "patientId", label: "Patient", render: (r) => patientName(state, String(r.patientId)) },
+        { key: "patientId", label: "Patient", render: (r) => patientLink(r.patientId ? String(r.patientId) : null, patientName(state, String(r.patientId))) },
         { key: "recordType", label: "Type" },
         { key: "diagnosis", label: "Diagnosis" },
         { key: "vitals", label: "Vitals" },
@@ -175,7 +189,7 @@ function columnsFor(
       return [
         { key: "name", label: "Order" },
         { key: "orderType", label: "Type" },
-        { key: "patientId", label: "Patient", render: (r) => patientName(state, String(r.patientId)) },
+        { key: "patientId", label: "Patient", render: (r) => patientLink(r.patientId ? String(r.patientId) : null, patientName(state, String(r.patientId))) },
         badge("priority"),
         badge("status"),
         { key: "orderedBy", label: "Ordered by" },
@@ -211,7 +225,7 @@ function columnsFor(
     case "Invoice":
       return [
         { key: "invoiceNumber", label: "Invoice" },
-        { key: "patientId", label: "Patient", render: (r) => patientName(state, String(r.patientId)) },
+        { key: "patientId", label: "Patient", render: (r) => patientLink(r.patientId ? String(r.patientId) : null, patientName(state, String(r.patientId))) },
         money("totalCents"),
         money("paidCents"),
         { key: "payer", label: "Payer" },
@@ -345,6 +359,15 @@ export function ModuleWorkspace({ module }: { module: ModuleDefinition }) {
     showToast({ ok: result.ok, message: result.ok ? `✓ ${result.message}` : result.message });
   }
 
+  if (module.slug === "online-registration" && !noTenantContext) {
+    return <AppointmentsWorkspace canBook={presets.includes("book_appointment")} canConfirm={presets.includes("confirm_appointment")} />;
+  }
+  if (["patient-profile", "electronic-medical-record"].includes(module.slug) && !noTenantContext) {
+    return <Suspense fallback={<p className="text-sm text-theme-muted">Loading patient record…</p>}>
+      <PatientRecordWorkspace canAddNote={canPerformAction(viewer.role, "add_emr_note")} />
+    </Suspense>;
+  }
+
   return (
     <div className="space-y-6">
       {noTenantContext && (
@@ -417,14 +440,34 @@ export function ModuleWorkspace({ module }: { module: ModuleDefinition }) {
                 title={table.replace(/([a-z])([A-Z])/g, "$1 $2")}
                 subtitle={`${rows.length} records in this workspace`}
               >
-                <RecordBrowser rows={rows} columns={columnsFor(table, snapshot.state)} />
+                <RecordBrowser
+                  rows={rows}
+                  columns={columnsFor(table, snapshot.state)}
+                  hrefForRow={
+                    table === "Patient"
+                      ? (row) => (typeof row.id === "string" && row.id ? `/dashboard/patients/${encodeURIComponent(row.id)}` : null)
+                      : undefined
+                  }
+                />
               </Panel>
             );
           })}
         </div>
         <div className="space-y-5">
+          {!noTenantContext && canPerformAction(viewer.role, "book_appointment") && (
+            <Link
+              href="/modules/patient/online-registration/new"
+              className="flex items-center justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50 px-5 py-4 text-xs font-semibold text-teal-800 transition hover:bg-teal-100"
+            >
+              <span>
+                <strong className="block text-sm">New Appointment (full page)</strong>
+                <span className="mt-0.5 block font-normal text-teal-700">Select an existing hospital patient and book with full details.</span>
+              </span>
+              <ArrowUpRight size={18} />
+            </Link>
+          )}
           <ActionForms
-            presets={presets}
+            presets={presets.filter((p) => p !== "book_appointment")}
             title={`${module.name} Actions`}
             subtitle="Persist changes through Prisma and broadcast to every connected screen."
           />

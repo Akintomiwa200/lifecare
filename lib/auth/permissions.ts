@@ -118,15 +118,19 @@ export const ROLE_MODULES: Record<AppRole, readonly string[] | "*"> = {
   HOSPITAL_ADMIN: "*",
   DOCTOR: [
     "patient-profile",
-    "bed-management",
-    "critical-care",
-    "diagnostic-support",
-    "emergency",
+    "online-registration",
+    "registration",
     "electronic-medical-record",
     "outpatient",
+    "inpatient",
+    "emergency",
+    "critical-care",
+    "bed-management",
     "operating-theatre",
     "delivery-room",
-    "inpatient",
+    "diagnostic-support",
+    "pharmacy",
+    "catalogue",
     "analytics",
   ],
   NURSE: [
@@ -262,6 +266,7 @@ export function tablesForRole(role: AppRole): readonly TableName[] {
 
 export const ACTION_PERMISSION: Record<ActionType, Permission> = {
   register_patient: "patients:write",
+  update_patient: "patients:write",
   create_visit: "visits:write",
   update_visit_status: "visits:status",
   assign_bed: "beds:write",

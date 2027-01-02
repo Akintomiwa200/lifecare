@@ -59,6 +59,7 @@ import { WorkspaceActivity } from "./workspace-activity";
 import { WorkspaceMessages } from "./workspace-messages";
 import { DoctorSidebarNav } from "./doctor-sidebar-nav";
 import { SidebarAvatar, SidebarProfile, SidebarRail } from "./sidebar-rail";
+import { HospitalMark } from "./hospital-mark";
 
 const ICONS: Record<string, ReactNode> = {
   Activity: <Activity size={16} />,
@@ -113,7 +114,7 @@ export function DashboardShell({
   const pathname = usePathname();
   const router = useRouter();
   const { snapshot, viewer, status, toast, clearToast, switchTenant, showToast } = useLifecare();
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [mobileNav, setMobileNav] = useState(false);
   const [railOnly, setRailOnly] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -143,6 +144,10 @@ export function DashboardShell({
 
   const currentModule = MODULES.find((m) => pathname === `/modules/${m.domain}/${m.slug}`);
   const meta = getDashboardPageMeta(pathname);
+  const doctorDashboard = viewer.role === "DOCTOR" && pathname === "/dashboard";
+  const appointmentOverview = pathname === "/modules/patient/online-registration";
+  const patientRecordPage = pathname === "/modules/patient/patient-profile" || pathname === "/modules/clinical/electronic-medical-record";
+  const patientOverviewPage = /^\/dashboard\/patients\/[^/]+$/.test(pathname);
   const pageTitle = pathname === "/dashboard"
     ? viewer.isSuperAdmin && !viewer.activeOrgId
       ? "Platform Overview"
@@ -193,15 +198,14 @@ export function DashboardShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-theme-surface-muted text-theme-ink">
+    <div className="workspace-canvas flex min-h-screen text-theme-ink">
       {/* Sidebar */}
       {mobileNav && <button type="button" className="fixed inset-0 z-30 bg-black/25 lg:hidden" onClick={() => setMobileNav(false)} aria-label="Close navigation overlay" />}
       <aside
-        className={`flex flex-none border-r border-theme-border-strong bg-[linear-gradient(155deg,var(--theme-surface-tint),var(--theme-surface-muted)_55%,var(--theme-surface))] fixed inset-y-0 left-0 z-40 w-[min(320px,100vw)] text-theme-body transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-theme-primary-hover [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-theme-primary-hover ${railOnly ? "lg:w-[60px]" : "lg:w-[280px]"} ${mobileNav ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(320px,100vw)] flex-none bg-[linear-gradient(155deg,color-mix(in_srgb,var(--theme-surface)_68%,transparent),color-mix(in_srgb,var(--theme-surface-tint)_62%,transparent)_55%,color-mix(in_srgb,var(--theme-surface)_54%,transparent))] text-theme-body shadow-[4px_0_24px_-14px_color-mix(in_srgb,var(--theme-ink)_30%,transparent)] backdrop-blur-xl transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-theme-primary-hover [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-theme-primary-hover ${railOnly ? "lg:w-[60px]" : "lg:w-[280px]"} ${mobileNav ? "translate-x-0" : "-translate-x-full"}`}
       >
         {railOnly && <SidebarRail
-          name={viewer.name}
-          userId={viewer.userId}
+          hospitalName={viewer.isSuperAdmin && !viewer.activeOrgId ? "Platform overview" : contextName}
           compact={railOnly}
           pathname={pathname}
           onToggle={() => setRailOnly((v) => !v)}
@@ -211,22 +215,15 @@ export function DashboardShell({
           }}
         />}
         <div className={`flex min-w-0 flex-1 flex-col ${railOnly ? "min-[1024px]:hidden" : ""}`}>
-        <div className="flex items-center justify-between border-b border-theme-border-strong px-5 py-4">
+        <div className="flex items-center justify-between gap-2 px-5 py-4">
           <Link
             href="/dashboard"
-            className="flex items-center gap-2.5"
+            className="flex min-w-0 items-center gap-2.5"
             onClick={() => setMobileNav(false)}
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-theme-primary text-theme-ink">
-              <Activity size={21} strokeWidth={2.7} aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block text-base font-bold leading-tight tracking-tight text-theme-ink">
-                lifecare
-              </span>
-              {viewer.role !== "DOCTOR" && <span className="block text-[10px] uppercase tracking-[0.18em] text-teal-700">
-                Hospital workspace
-              </span>}
+            <HospitalMark className="size-10 shrink-0" />
+            <span className="min-w-0 text-base font-bold leading-tight tracking-tight text-theme-ink" title={contextName}>
+              {viewer.isSuperAdmin && !viewer.activeOrgId ? "Platform overview" : contextName}
             </span>
           </Link>
           <button
@@ -248,16 +245,8 @@ export function DashboardShell({
           </button>
         </div>
 
-        {/* Active context card */}
-        {viewer.role === "DOCTOR" ? (
-          <div className="flex items-center gap-3 border-b border-theme-border-strong px-5 py-4">
-            <SidebarAvatar name={viewer.name} userId={viewer.userId} />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-theme-ink">{viewer.name}</p>
-              <p className="mt-0.5 truncate text-[11px] text-theme-muted" title={contextName}>{contextName}</p>
-            </div>
-          </div>
-        ) : <div className="border-b border-theme-border-strong px-5 py-3">
+        {/* Active context card (doctor identity lives in the top navbar) */}
+        {viewer.role !== "DOCTOR" && <div className="px-5 py-3">
           <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.16em] text-theme-muted">
             <span>{viewer.isSuperAdmin && !viewer.activeOrgId ? "Platform Scope" : "Hospital Tenant"}</span>
             {viewer.isSuperAdmin && (
@@ -298,10 +287,10 @@ export function DashboardShell({
           modules={domainGroups.flatMap((group) => group.modules)}
           pathname={pathname}
           onNavigate={() => setMobileNav(false)}
-        /> : <nav className="flex-1 overflow-y-auto px-3 py-4">
+        /> : <nav className="hide-scrollbar flex-1 overflow-y-auto px-3 py-4 font-sans">
           {sections.map((section) => (
             <div key={section.id} className="mb-4">
-              <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-theme-muted">
+              <div className="px-3 py-1.5 text-[13px] font-medium text-theme-muted">
                 {section.title}
               </div>
               <div className="mt-1 space-y-0.5">
@@ -312,7 +301,7 @@ export function DashboardShell({
                       key={`${section.id}-${item.href}`}
                       href={item.href}
                       onClick={() => setMobileNav(false)}
-                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs transition ${
+                      className={`flex min-h-10 items-center gap-3 rounded-xl px-3 text-[14px] font-normal transition ${
                         active
                           ? "bg-theme-surface-tint font-semibold text-theme-ink"
                           : "text-theme-body hover:bg-theme-surface-tint hover:text-theme-ink"
@@ -330,32 +319,34 @@ export function DashboardShell({
           ))}
 
           {domainGroups.length > 0 && (
-            <div id="sidebar-modules" className="mb-2 border-t border-theme-border-strong pt-3">
-              <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-theme-muted">
+            <div id="sidebar-modules" className="mb-2 pt-3">
+              <div className="px-3 pb-1 text-[13px] font-medium text-theme-muted">
                 Hospital Modules ({domainGroups.reduce((n, d) => n + d.modules.length, 0)})
               </div>
             </div>
           )}
 
           {domainGroups.map((domain) => {
-            const collapsed = collapsedGroups[domain.id] ?? !pathname.startsWith(`/modules/${domain.id}/`);
+            const open = openGroups[domain.id] ?? false;
             return (
               <div key={domain.id} className="mb-4">
                 <button
                   type="button"
                   onClick={() =>
-                    setCollapsedGroups((prev) => ({ ...prev, [domain.id]: !(prev[domain.id] ?? !pathname.startsWith(`/modules/${domain.id}/`)) }))
+                    setOpenGroups((prev) => ({ ...prev, [domain.id]: !(prev[domain.id] ?? false) }))
                   }
-                  className="flex w-full items-center justify-between px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-theme-muted hover:text-theme-ink"
+                  aria-expanded={open}
+                  className="flex min-h-10 w-full items-center justify-between rounded-xl px-3 text-[14px] font-normal text-theme-body hover:bg-theme-surface-tint hover:text-theme-ink"
                 >
-                  <span className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: domain.color }} />
+                  <span className="flex items-center gap-3">
+                    <span className="text-theme-muted">
+                      {domain.id === "patient" ? <Users size={18} /> : domain.id === "clinical" ? <Activity size={18} /> : domain.id === "it-core" ? <ServerCog size={18} /> : <CreditCard size={18} />}
+                    </span>
                     {domain.shortName}
                   </span>
-                  <span className="text-[10px] text-slate-500">{collapsed ? "+" : "−"}</span>
+                  <ChevronDown size={15} className={`text-theme-muted transition-transform ${open ? "" : "-rotate-90"}`} />
                 </button>
-                {!collapsed && (
-                  <div className="mt-1 space-y-0.5">
+                  <div hidden={!open} className="mt-1 space-y-0.5">
                     {domain.modules.map((module) => {
                       const href = `/modules/${module.domain}/${module.slug}`;
                       const active = pathname === href;
@@ -364,7 +355,7 @@ export function DashboardShell({
                           key={module.slug}
                           href={href}
                           onClick={() => setMobileNav(false)}
-                          className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-xs transition ${
+                          className={`flex min-h-10 items-center gap-3 rounded-xl px-3 text-[14px] font-normal transition ${
                             active
                               ? "bg-theme-surface-tint font-semibold text-theme-ink"
                               : "text-theme-body hover:bg-theme-surface-tint hover:text-theme-ink"
@@ -378,7 +369,6 @@ export function DashboardShell({
                       );
                     })}
                   </div>
-                )}
               </div>
             );
           })}
@@ -389,39 +379,46 @@ export function DashboardShell({
       </aside>
 
       {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-theme-border-strong bg-theme-surface-muted/95 px-4 py-2.5 backdrop-blur lg:px-8">
+      <div className="workspace-canvas flex min-w-0 flex-1 flex-col">
+        <header className={doctorDashboard
+          ? "workspace-canvas sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 px-4 py-[2em] lg:px-6"
+          : "workspace-canvas sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 px-4 py-[2em] lg:px-6"}>
+          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <button type="button" className="rounded-full bg-theme-surface p-2 text-theme-body lg:hidden" onClick={() => setMobileNav(true)} aria-label="Open navigation">
               <LayoutDashboard size={18} />
             </button>
-            <WorkspaceSearch modules={domainGroups.flatMap((group) => group.modules)} />
+            {!doctorDashboard && <WorkspaceSearch modules={domainGroups.flatMap((group) => group.modules)} />}
           </div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className={doctorDashboard ? "flex shrink-0 items-center gap-1.5 sm:gap-2 [&>div>button]:size-8" : "flex shrink-0 items-center gap-2 sm:gap-3"}>
+            {doctorDashboard && <WorkspaceSearch compact modules={domainGroups.flatMap((group) => group.modules)} />}
             <WorkspaceActivity events={snapshot.events} connection={statusLabel} />
             <WorkspaceMessages />            <div className="relative" ref={userMenuRef}>
               <button
                 type="button"
                 onClick={() => setUserMenuOpen((o) => !o)}
-                className="flex items-center gap-2 rounded-full px-1.5 py-1 text-left transition hover:bg-theme-surface-tint"
+                className={doctorDashboard ? "grid place-items-center rounded-full bg-theme-primary text-theme-ink transition hover:bg-theme-primary-hover" : "flex items-center gap-2 rounded-full px-1.5 py-1 text-left transition hover:bg-theme-surface-tint"}
                 aria-expanded={userMenuOpen}
                 aria-label="Account menu"
               >
-                <SidebarAvatar name={viewer.name} userId={viewer.userId} />
-                <span className="hidden sm:block">
-                  <span className="block max-w-[160px] truncate text-[10px] text-theme-muted">{viewer.email}</span>
-                  <span className="block max-w-[130px] truncate text-xs font-semibold text-theme-ink">
+                {doctorDashboard ? <LayoutDashboard size={16} /> : <SidebarAvatar name={viewer.name} userId={viewer.userId} />}
+                {!doctorDashboard && <span className="hidden min-w-0 md:block">
+                  <span className="block max-w-[180px] truncate text-xs font-semibold leading-tight text-theme-ink lg:max-w-[200px] xl:max-w-[300px]" title={viewer.name}>
                     {viewer.name}
                   </span>
-                </span>
-                <ChevronDown size={14} className="text-slate-400" />
+                  <span className="mt-0.5 block max-w-[180px] truncate text-[10px] leading-tight text-theme-muted lg:max-w-[200px] xl:max-w-[300px]" title={contextName}>
+                    {contextName}
+                  </span>
+                </span>}
+                {!doctorDashboard && <ChevronDown size={14} className="text-slate-400" />}
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-56 rounded-2xl border border-white/10 bg-[#33343b] p-3 text-white shadow-[0_16px_35px_-12px_rgba(15,23,42,0.45)]">
+                <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-64 rounded-2xl border border-white/10 bg-[#33343b] p-3 text-white shadow-[0_16px_35px_-12px_rgba(15,23,42,0.45)]">
                   <div className="px-1 pb-3">
                     <div className="truncate text-[13px] font-semibold">{viewer.name}</div>
                     <div className="mt-1 truncate text-[11px] text-white/60">{viewer.email}</div>
+                    <div className="mt-1 truncate text-[10px] font-medium text-white/50">{viewer.roleLabel}</div>
                   </div>
                   <div className="grid gap-1">
                     <Link href="/dashboard/account#profile" onClick={() => setUserMenuOpen(false)} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-xs font-medium text-white/90 hover:bg-white/10 focus-visible:bg-white/10">
@@ -453,10 +450,11 @@ export function DashboardShell({
               )}
             </div>
           </div>
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1600px] flex-1 px-5 py-6 lg:px-8">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-6 pt-10 lg:px-6">
+          {!doctorDashboard && pathname !== "/schedule" && !appointmentOverview && !patientRecordPage && !patientOverviewPage && <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-semibold tracking-tight text-theme-ink">{pageTitle}</h1>
@@ -477,7 +475,7 @@ export function DashboardShell({
                 {tenants.map((t) => <option key={t.organization.id} value={t.organization.id}>{t.organization.name} ({t.organization.code})</option>)}
               </select>
             </label>}
-          </div>
+          </div>}
           {children}
         </main>
       </div>

@@ -57,7 +57,7 @@ export function Footer({
           <path d="M0 149 C180 136 330 160 480 146 S745 99 910 104 C1090 108 1210 161 1440 144 L1440 220 L0 220Z" fill="url(#lifecare-footer-front)" />
         </svg>
         <div className="text-center">
-          <h2 className="[font-family:Georgia,'Times_New_Roman',serif] text-[clamp(1.8rem,3.4vw,3.3rem)] font-normal leading-[1.12] tracking-[-0.045em]">Bring clarity and connection<br /> to your hospital</h2>
+          <h2 className="font-sans text-[clamp(1.8rem,3.4vw,3.3rem)] font-medium leading-[1.12] tracking-[-0.045em]">Bring clarity and connection<br /> to your hospital</h2>
           <Link href="/signup" className={`mt-5 inline-flex rounded-full bg-[color-mix(in_srgb,var(--theme-primary)_12%,var(--theme-ink))] px-[18px] py-2.5 text-[0.8125rem] font-semibold text-white hover:bg-[color-mix(in_srgb,var(--theme-primary)_29%,var(--theme-ink))] ${FOCUS_RING}`}>Start your workspace</Link>
         </div>
       </div>

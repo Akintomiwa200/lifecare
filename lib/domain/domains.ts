@@ -109,7 +109,7 @@ const moduleSeeds: readonly ModuleSeed[] = [
   },
   {
     slug: "online-registration",
-    name: "Online Registration",
+    name: "Appointments",
     domain: "patient",
     description: "Digital appointment booking and channel confirmation.",
     icon: "CalendarCheck",

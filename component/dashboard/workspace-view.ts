@@ -2,8 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
-export type WorkspaceView = "overview" | "schedule" | "patients" | "worklist";
-const views: readonly string[] = ["overview", "schedule", "patients", "worklist"];
+export type WorkspaceView = "overview" | "patients" | "worklist";
+const views: readonly string[] = ["overview", "patients", "worklist"];
 const subscribe = (callback: () => void) => {
   window.addEventListener("hashchange", callback);
   return () => window.removeEventListener("hashchange", callback);

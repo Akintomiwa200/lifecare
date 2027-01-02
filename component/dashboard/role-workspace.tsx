@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Activity, ArrowDownRight, ArrowRight, CalendarDays, ClipboardList, FileText, HeartPulse, Search, Users } from "lucide-react";
 import { accessibleModules } from "@/lib/auth/permissions";
 import { ROLE_SHORT_LABELS } from "@/lib/auth/roles";
 import { useLifecare } from "../shared/live-provider";
 import { WORKSPACE_PROFILES } from "./workspace-profile";
-import { navigateWorkspaceView, useWorkspaceView } from "./workspace-view";
+import { navigateWorkspaceView, useWorkspaceView, type WorkspaceView } from "./workspace-view";
+import { DoctorOverview } from "./doctor-overview";
 
 const BOX =
   "rounded-[20px] border border-theme-border-strong shadow-[0_8px_22px_-18px_color-mix(in_srgb,var(--theme-ink)_35%,transparent)]";
@@ -34,9 +36,6 @@ const WORK_ROW_BASE =
 const LINK_TILE =
   "flex items-center justify-between gap-2 rounded-xl border border-theme-border p-3 text-[0.78rem] font-semibold hover:border-theme-primary hover:bg-theme-surface-tint";
 
-const DATE_BUTTON =
-  "cursor-pointer rounded-[10px] px-[14px] py-2 text-[0.8rem] font-semibold text-theme-body hover:bg-theme-surface-tint";
-
 const PANEL_HEAD = "mb-[17px] flex items-center justify-between gap-3";
 const PANEL_H3 = "text-[1.1rem] font-bold tracking-[-0.035em]";
 const PANEL_P = "mt-[3px] text-xs text-theme-muted";
@@ -59,16 +58,23 @@ function Empty({ children }: { children: string }) {
 
 export function RoleWorkspace() {
   const { snapshot, viewer, status } = useLifecare();
+  const router = useRouter();
   const profile = WORKSPACE_PROFILES[viewer.role];
   const today = snapshot.generatedAt.slice(0, 10);
-  const [day, setDay] = useState(today);
   const requestedTab = useWorkspaceView();
   const [query, setQuery] = useState("");
   const isCare = viewer.role === "DOCTOR" || viewer.role === "RECEPTIONIST";
-  const tab = !isCare && (requestedTab === "schedule" || requestedTab === "patients") ? "overview" : requestedTab;
+  const tab = !isCare && requestedTab === "patients" ? "overview" : requestedTab;
   const modules = accessibleModules(viewer.role);
   const relevant = modules.filter((m) => m.tables.some((t) => profile.tables.some((table) => table === t)));
-  const moduleFor = (table: string) => modules.find((m) => m.tables.includes(table));
+  const moduleFor = (table: string) => {
+    const preferredSlug = table === "Appointment"
+      ? "online-registration"
+      : viewer.role === "DOCTOR" && table === "Visit"
+        ? "electronic-medical-record"
+        : null;
+    return (preferredSlug ? modules.find((m) => m.slug === preferredSlug) : undefined) ?? modules.find((m) => m.tables.includes(table));
+  };
   const moduleHref = (table: string) => {
     const destination = moduleFor(table);
     return destination ? `/modules/${destination.domain}/${destination.slug}` : null;
@@ -77,7 +83,6 @@ export function RoleWorkspace() {
   const work = profile.items(snapshot);
   const filteredWork = work.filter((r) => `${r.title} ${r.detail} ${r.status}`.toLowerCase().includes(query.toLowerCase()));
   const patients = snapshot.state.Patient.filter((p) => `${p.firstName} ${p.lastName} ${p.mrn}`.toLowerCase().includes(query.toLowerCase()));
-  const schedule = snapshot.state.Appointment.filter((a) => a.scheduledAt.slice(0, 10) === day).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   const todaySchedule = snapshot.state.Appointment.filter((a) => a.scheduledAt.slice(0, 10) === today).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   const visitDays = Array.from({ length: 7 }, (_, i) => {
     const date = shiftDay(today, i - 6);
@@ -90,25 +95,42 @@ export function RoleWorkspace() {
     ...(isCare ? [{ id: "schedule" as const, label: "Schedule" }, { id: "patients" as const, label: "Patients" }] : []),
     { id: "worklist" as const, label: "Worklist" },
   ];
-  function selectTab(next: typeof tab) { navigateWorkspaceView(next); setQuery(""); }
+  function selectTab(next: WorkspaceView | "schedule") {
+    if (next === "schedule") { router.push("/schedule"); return; }
+    navigateWorkspaceView(next); setQuery("");
+  }
+
+  const patientIdForRow = (row: { id: string; table: string }): string | null => {
+    if (row.table === "Patient") return row.id;
+    if (row.table === "Visit") return snapshot.state.Visit.find((v) => v.id === row.id)?.patientId ?? null;
+    return null;
+  };
+  const patientForAppointment = (a: { patientId: string | null; phone: string }) =>
+    (a.patientId ? snapshot.state.Patient.find((p) => p.id === a.patientId) : undefined)
+    ?? snapshot.state.Patient.find((p) => p.phone === a.phone);
 
   const renderWork = (limit?: number) => {
     const rows = limit ? work.slice(0, limit) : filteredWork;
     return rows.length ? <div className="grid gap-[7px]">{rows.map((row) => {
-      const href = moduleHref(row.table);
+      const pid = patientIdForRow(row);
+      const href = pid ? `/dashboard/patients/${encodeURIComponent(pid)}` : moduleHref(row.table);
       const content = <><span className={ROW_ICON}><FileText size={17} /></span><span className={ROW_TEXT}><strong className={ROW_STRONG}>{row.title}</strong><small className={ROW_SMALL}>{row.detail}</small></span><span className={STATUS_BADGE}>{row.status.replaceAll("_", " ")}</span>{href && <ArrowRight size={15} />}</>;
       return href ? <Link key={row.id} href={href} className={`${WORK_ROW_BASE} hover:border-theme-primary hover:bg-theme-surface-tint`}>{content}</Link> : <div key={row.id} className={WORK_ROW_BASE}>{content}</div>;
     })}</div> : <Empty>No matching records to show.</Empty>;
   };
-  const renderSchedule = (rows: typeof schedule) => rows.length ? (
+  const renderSchedule = (rows: typeof todaySchedule) => rows.length ? (
     <div className="grid">{rows.map((a) => (
       <div className="grid min-h-[65px] grid-cols-[65px_12px_minmax(0,1fr)] items-center gap-[9px] border-t border-theme-border max-[720px]:grid-cols-[51px_8px_minmax(0,1fr)] max-[720px]:gap-1.5" key={a.id}>
         <span className="text-[0.68rem] font-semibold text-theme-muted">{displayTime(a.scheduledAt)}</span>
         <span className="size-[9px] rounded-full bg-[var(--ws-accent)] shadow-[0_0_0_3px_var(--theme-surface-tint)]" />
-        <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-theme-surface-muted p-[9px] max-[720px]:flex-wrap"><span className={ROW_ICON}><Users size={17} /></span><span className={ROW_TEXT}><strong className={ROW_STRONG}>{a.patientName}</strong><small className={ROW_SMALL}>{a.department} · {a.channel}</small></span><span className={STATUS_BADGE}>{a.status.replaceAll("_", " ")}</span></div>
+        <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-theme-surface-muted p-[9px] max-[720px]:flex-wrap"><span className={ROW_ICON}><Users size={17} /></span><span className={ROW_TEXT}>{(() => { const p = patientForAppointment(a); return p ? <Link href={`/dashboard/patients/${encodeURIComponent(p.id)}`} className={`${ROW_STRONG} hover:underline`}>{a.patientName}</Link> : <strong className={ROW_STRONG}>{a.patientName}</strong>; })()}<small className={ROW_SMALL}>{a.department} · {a.channel}</small></span><span className={STATUS_BADGE}>{a.status.replaceAll("_", " ")}</span></div>
       </div>
     ))}</div>
   ) : <Empty>No appointments scheduled for this date.</Empty>;
+
+  if (viewer.role === "DOCTOR" && tab === "overview") {
+    return <DoctorOverview snapshot={snapshot} name={viewer.name} />;
+  }
 
   return (
     <div className="grid gap-5 text-theme-ink [--ws-accent:color-mix(in_srgb,var(--theme-primary)_48%,#7256c8)] [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-theme-primary-hover [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-theme-primary-hover">
@@ -131,7 +153,7 @@ export function RoleWorkspace() {
         </div>
         <div className="grid grid-cols-[1.2fr_1fr] gap-4 max-[720px]:grid-cols-1">
           {isCare ? <section className={`${BOX} min-w-0 bg-theme-surface p-[clamp(16px,2vw,24px)]`}>
-            <div className={PANEL_HEAD}><div><h3 className={PANEL_H3}>Appointment schedule</h3><p className={PANEL_P}>{displayDay(today)} · UTC</p></div><button type="button" className="grid size-[34px] cursor-pointer place-items-center rounded-full bg-theme-surface-tint text-theme-body hover:bg-theme-accent-soft" onClick={() => { setDay(today); selectTab("schedule"); }} aria-label="Open schedule"><ArrowRight size={17} /></button></div>
+            <div className={PANEL_HEAD}><div><h3 className={PANEL_H3}>Appointment schedule</h3><p className={PANEL_P}>{displayDay(today)} · UTC</p></div><button type="button" className="grid size-[34px] cursor-pointer place-items-center rounded-full bg-theme-surface-tint text-theme-body hover:bg-theme-accent-soft" onClick={() => selectTab("schedule")} aria-label="Open schedule"><ArrowRight size={17} /></button></div>
             {renderSchedule(todaySchedule.slice(0, 4))}
           </section> : <section className={`${BOX} min-w-0 bg-theme-surface p-[clamp(16px,2vw,24px)]`}>
             <div className={PANEL_HEAD}><div><h3 className={PANEL_H3}>{profile.queueTitle}</h3><p className={PANEL_P}>Latest workspace records</p></div><button type="button" className="grid size-[34px] cursor-pointer place-items-center rounded-full bg-theme-surface-tint text-theme-body hover:bg-theme-accent-soft" onClick={() => selectTab("worklist")} aria-label="Open worklist"><ArrowRight size={17} /></button></div>
@@ -153,16 +175,14 @@ export function RoleWorkspace() {
           <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2">{relevant.map((m) => <Link key={m.slug} href={`/modules/${m.domain}/${m.slug}`} className={LINK_TILE}>{m.name}<ArrowRight size={15} /></Link>)}</div>
         </section>
       </>}
-      {tab === "schedule" && <section className={`${BOX} min-w-0 bg-theme-surface p-[clamp(16px,2vw,24px)]`}>
-        <div className={PANEL_HEAD}><div><h3 className={PANEL_H3}>Appointment schedule</h3><p className={PANEL_P}>{displayDay(day)} · UTC</p></div>
-          <div className="flex gap-[3px] rounded-xl border border-theme-border-strong p-[2px]"><button type="button" className={DATE_BUTTON} onClick={() => setDay(shiftDay(day, -1))} aria-label="Previous day">‹</button><button type="button" className={DATE_BUTTON} onClick={() => setDay(today)}>Today</button><button type="button" className={DATE_BUTTON} onClick={() => setDay(shiftDay(day, 1))} aria-label="Next day">›</button></div>
-        </div>
-        {renderSchedule(schedule)}
-      </section>}
       {(tab === "worklist" || tab === "patients") && <section className={`${BOX} min-w-0 bg-theme-surface p-[clamp(16px,2vw,24px)]`}>
         <div className={PANEL_HEAD}><div><h3 className={PANEL_H3}>{tab === "patients" ? "Patient directory" : profile.queueTitle}</h3><p className={PANEL_P}>Search available workspace records</p></div></div>
         <label className="mb-4 flex max-w-[420px] items-center gap-[9px] rounded-xl border border-theme-border-strong px-3 py-[9px] text-theme-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-theme-primary-hover"><Search size={16} /><input className="w-full bg-transparent text-[0.85rem] text-theme-ink outline-none" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tab === "patients" ? "Search name or MRN" : "Search worklist"} /></label>
-        {tab === "worklist" ? renderWork() : patients.length ? <div className="grid gap-[7px]">{patients.map((p) => <div className={WORK_ROW_BASE} key={p.id}><span className={ROW_ICON}><Users size={17} /></span><span className={ROW_TEXT}><strong className={ROW_STRONG}>{p.firstName} {p.lastName}</strong><small className={ROW_SMALL}>{p.mrn}</small></span><span className={STATUS_BADGE}>{p.status}</span></div>)}</div> : <Empty>No matching patients to show.</Empty>}
+        {tab === "worklist" ? renderWork() : patients.length ? <div className="grid gap-[7px]">{patients.map((p) => {
+          const href = `/dashboard/patients/${encodeURIComponent(p.id)}`;
+          const content = <><span className={ROW_ICON}><Users size={17} /></span><span className={ROW_TEXT}><strong className={ROW_STRONG}>{p.firstName} {p.lastName}</strong><small className={ROW_SMALL}>{p.mrn}</small></span><span className={STATUS_BADGE}>{p.status}</span><ArrowRight size={15} /></>;
+          return <Link key={p.id} href={href + "?patient=" + encodeURIComponent(p.id)} className={`${WORK_ROW_BASE} hover:border-theme-primary hover:bg-theme-surface-tint`}>{content}</Link>;
+        })}</div> : <Empty>No matching patients to show.</Empty>}
       </section>}
     </div>
   );
