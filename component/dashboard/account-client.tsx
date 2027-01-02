@@ -7,6 +7,7 @@ import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/lib/auth/roles";
 import { PERMISSION_LABELS } from "@/lib/auth/permissions";
 import { Badge, Panel } from "../ui";
 import { useLifecare } from "../shared/live-provider";
+import { ThemeSettingsPanel } from "../shared/theme-panel";
 import { PasswordInput, PrimarySubmit } from "../auth/auth-shared";
 
 export function AccountClient() {
@@ -124,6 +125,8 @@ export function AccountClient() {
           </form>
         </Panel>
       </div>
+
+      <ThemeSettingsPanel />
 
       <Panel
         title={`My Live Permissions · ${ROLE_LABELS[viewer.role]}`}

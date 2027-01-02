@@ -12,7 +12,8 @@ import { useLifecare } from "../shared/live-provider";
 import { ActionForms } from "../dashboard/action-forms";
 import { ActivityFeed } from "../dashboard/activity-feed";
 import { OccupancyPanel } from "../dashboard/charts";
-import { Badge, DataTable, Panel, SecondaryButton } from "../ui";
+import { Badge, Panel, SecondaryButton } from "../ui";
+import { RecordBrowser } from "./record-browser";
 
 const EXTRA_TABLES: Record<string, TableName[]> = {
   "patient-profile": ["Patient", "Appointment"],
@@ -414,12 +415,9 @@ export function ModuleWorkspace({ module }: { module: ModuleDefinition }) {
               <Panel
                 key={table}
                 title={table.replace(/([a-z])([A-Z])/g, "$1 $2")}
-                subtitle={`${rows.length} live records · Prisma model ${table}`}
+                subtitle={`${rows.length} records in this workspace`}
               >
-                <DataTable
-                  rows={rows.slice(0, 40)}
-                  columns={columnsFor(table, snapshot.state)}
-                />
+                <RecordBrowser rows={rows} columns={columnsFor(table, snapshot.state)} />
               </Panel>
             );
           })}

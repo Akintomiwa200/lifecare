@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Palette } from "lucide-react";
 import { useTheme } from "./theme-provider";
 
-export function ThemeSwitcher({ className = "" }: { className?: string }) {
+export function ThemeSwitcher({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const { theme, tokens, themes, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -37,15 +37,15 @@ export function ThemeSwitcher({ className = "" }: { className?: string }) {
         aria-expanded={open}
         aria-controls="theme-switcher-menu"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200/80 bg-white/85 px-2.5 text-xs font-medium text-slate-700 shadow-xs backdrop-blur-sm transition hover:border-slate-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary sm:px-3"
+        className={compact ? "inline-flex h-9 w-9 items-center justify-center rounded-full bg-theme-surface text-theme-body transition hover:bg-theme-surface-tint focus-visible:ring-2 focus-visible:ring-theme-primary" : "inline-flex h-9 items-center gap-2 rounded-full border border-theme-border-strong bg-theme-surface/85 px-2.5 text-xs font-medium text-theme-body shadow-xs backdrop-blur-sm transition hover:border-theme-primary hover:bg-theme-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-theme-primary sm:px-3"}
       >
         <Palette size={15} className="shrink-0" style={{ color: tokens.primary }} />
-        <span className="hidden md:inline">Theme</span>
-        <span
+        {!compact && <span className="hidden md:inline">Theme</span>}
+        {!compact && <span
           className="h-3 w-3 rounded-full ring-1 ring-black/5"
           style={{ backgroundColor: tokens.primary }}
           aria-hidden="true"
-        />
+        />}
       </button>
 
       {open && (
@@ -53,7 +53,7 @@ export function ThemeSwitcher({ className = "" }: { className?: string }) {
           id="theme-switcher-menu"
           role="menu"
           aria-label="Color themes"
-          className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-[0_18px_44px_rgba(15,23,42,0.14)]"
+          className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-2xl border border-theme-border-strong bg-theme-surface p-2 shadow-[0_18px_44px_rgba(15,23,42,0.14)]"
         >
           <p className="px-2.5 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
             Color theme
@@ -71,7 +71,7 @@ export function ThemeSwitcher({ className = "" }: { className?: string }) {
                   setOpen(false);
                 }}
                 className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition ${
-                  active ? "bg-slate-50" : "hover:bg-slate-50"
+                  active ? "bg-theme-surface-tint" : "hover:bg-theme-surface-soft"
                 }`}
               >
                 <span

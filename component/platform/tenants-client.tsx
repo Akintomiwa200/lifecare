@@ -282,7 +282,7 @@ export function TenantsClient({ initialTenants }: { initialTenants: TenantSummar
                           router.refresh();
                         }
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#0c1b2a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+                      className="inline-flex items-center gap-1 rounded-lg bg-theme-ink px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
                     >
                       <ExternalLink size={12} /> Open Hospital
                     </button>

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { ScopedShell } from "@/component/shared/scoped-shell";
-import { ExecutiveDashboard } from "@/component/dashboard/executive-dashboard";
+import { RoleWorkspace } from "@/component/dashboard/role-workspace";
 import { PlatformOverview } from "@/component/platform/platform-overview";
 import { requireViewer } from "@/lib/auth/dal";
 import { getPlatformOverview } from "@/service/platform";
@@ -22,7 +22,7 @@ export default async function DashboardPage() {
 
   return (
     <ScopedShell>
-      <ExecutiveDashboard />
+      <RoleWorkspace />
     </ScopedShell>
   );
 }

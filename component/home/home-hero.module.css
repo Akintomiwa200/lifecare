@@ -1,0 +1,163 @@
+.hero {
+  background: linear-gradient(180deg, #fafcfe 0%, #f5f9fc 76%, #fff 100%);
+  color: var(--theme-ink);
+  padding: clamp(112px, 12vw, 160px) 20px clamp(36px, 5vw, 72px);
+}
+.inner { max-width: 1180px; margin: 0 auto; }
+.intro { text-align: center; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: color-mix(in srgb, var(--theme-primary) 46%, var(--theme-ink));
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.badge svg { color: color-mix(in srgb, var(--theme-primary) 82%, var(--theme-ink)); }
+.intro h1 {
+  margin-top: 15px;
+  font-size: clamp(2.8rem, 7vw, 6.5rem);
+  font-weight: 600;
+  line-height: 0.99;
+  letter-spacing: -0.065em;
+}
+.description {
+  max-width: 650px;
+  margin: 20px auto 0;
+  color: var(--theme-body);
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  line-height: 1.5;
+}
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 24px; }
+.primary, .secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.primary { background: color-mix(in srgb, var(--theme-primary) 12%, var(--theme-ink)); color: #fff; border: 1px solid color-mix(in srgb, var(--theme-primary) 12%, var(--theme-ink)); }
+.secondary { background: #fff; border: 1px solid color-mix(in srgb, var(--theme-primary) 64%, var(--theme-surface)); color: color-mix(in srgb, var(--theme-primary) 12%, var(--theme-ink)); }
+.primary:hover { background: color-mix(in srgb, var(--theme-primary) 29%, var(--theme-ink)); }
+.secondary:hover { background: color-mix(in srgb, var(--theme-primary) 15%, var(--theme-surface)); }
+.actions a:focus-visible { outline: 2px solid color-mix(in srgb, var(--theme-primary) 41%, var(--theme-ink)); outline-offset: 4px; }
+.panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.5vw, 22px);
+  margin-top: clamp(32px, 4.5vw, 64px);
+}
+.panel {
+  position: relative;
+  overflow: hidden;
+  min-height: clamp(260px, 29vw, 410px);
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 26%, var(--theme-surface));
+  border-radius: clamp(15px, 1.6vw, 24px);
+}
+.workflow {
+  padding: clamp(18px, 2.5vw, 34px);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--theme-primary) 16%, var(--theme-surface)), color-mix(in srgb, var(--theme-primary) 27%, var(--theme-surface)));
+}
+.tileIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #fff;
+  color: color-mix(in srgb, var(--theme-primary) 72%, var(--theme-ink));
+}
+.panelCopy h2 { margin-top: 12px; font-size: clamp(1.2rem, 2vw, 1.75rem); font-weight: 650; letter-spacing: -0.045em; }
+.panelCopy p { max-width: 250px; margin-top: 6px; color: var(--theme-body); font-size: 0.875rem; line-height: 1.5; }
+.workflowCard, .person, .teamStatus, .floatCard, .progressCard {
+  background: #ffffffeb;
+  border: 1px solid #fff;
+  box-shadow: 0 8px 18px -12px color-mix(in srgb, color-mix(in srgb, var(--theme-primary) 41%, var(--theme-ink)) 40%, transparent);
+  border-radius: 12px;
+}
+.workflowCard { position: absolute; left: 10%; right: 10%; bottom: 16%; padding: 15px; }
+.cardTitle, .cardRow, .person, .teamStatus, .floatCard { display: flex; align-items: center; gap: 9px; }
+.cardTitle { font-size: 0.9rem; }
+.cardTitle span, .floatCard > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--theme-primary) 27%, var(--theme-surface)); color: color-mix(in srgb, var(--theme-primary) 63%, var(--theme-ink)); }
+.cardRow { justify-content: space-between; margin-top: 12px; color: var(--theme-body); font-size: 0.7rem; }
+.cardRow b { display: inline-flex; align-items: center; gap: 3px; color: #367b65; }
+.decorDot { position: absolute; right: 8%; bottom: 5%; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--theme-primary) 100%, var(--theme-surface)); box-shadow: -13px 0 color-mix(in srgb, var(--theme-primary) 68%, var(--theme-surface)), -26px 0 color-mix(in srgb, var(--theme-primary) 44%, var(--theme-surface)); }
+.team { background: linear-gradient(155deg, color-mix(in srgb, var(--theme-primary) 16%, var(--theme-surface)), color-mix(in srgb, var(--theme-primary) 23%, var(--theme-surface))); }
+.teamCards { position: absolute; top: 12%; left: 10%; right: 10%; display: grid; gap: 10px; }
+.person { padding: 8px; }
+.avatar { position: relative; display: block; flex: none; width: 43px; height: 43px; overflow: hidden; border-radius: 10px; }
+.avatar img { object-fit: cover; object-position: center 20%; }
+.person strong, .floatCard strong { display: block; font-size: 0.85rem; }
+.person small, .floatCard small { display: block; color: var(--theme-muted); font-size: 0.7rem; }
+.connector { position: absolute; top: 52%; bottom: 20%; left: 50%; border-left: 1px solid color-mix(in srgb, var(--theme-primary) 64%, var(--theme-surface)); }
+.teamStatus { position: absolute; bottom: 10%; left: 10%; right: 10%; padding: 12px; color: color-mix(in srgb, var(--theme-primary) 50%, var(--theme-ink)); font-size: 0.75rem; }
+.teamStatus svg:last-child { margin-left: auto; color: #36866b; }
+.portrait { background: color-mix(in srgb, var(--theme-primary) 30%, var(--theme-surface)); }
+.photo { object-fit: cover; object-position: 73% center; }
+.portraitMark { position: absolute; top: 8%; left: 8%; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #ffffffd9; color: color-mix(in srgb, var(--theme-primary) 55%, var(--theme-ink)); }
+.portraitDetails {
+  position: absolute;
+  right: 7%;
+  bottom: 7%;
+  width: min(74%, 230px);
+  display: grid;
+  gap: 7px;
+}
+.floatCard { padding: 10px 13px; }
+.progressCard { padding: 10px 13px; }
+.progressCard > div { display: flex; align-items: center; justify-content: space-between; color: var(--theme-body); font-size: 0.7rem; }
+.progressCard svg { color: #367b65; }
+.progressTrack { display: block; height: 5px; margin-top: 7px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--theme-primary) 23%, var(--theme-surface)); }
+.progressTrack i { display: block; width: 100%; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--theme-primary) 96%, var(--theme-ink)); transform-origin: left; }
+
+@keyframes revealCard {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes revealLine {
+  from { opacity: 0; transform: scaleY(0); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+@keyframes fillProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes gentleFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workflowCard, .decorDot, .person, .teamStatus, .portraitMark, .floatCard, .progressCard {
+    animation: revealCard 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .workflowCard { animation-delay: 400ms; }
+  .decorDot { animation-delay: 1150ms; }
+  .person:first-child { animation-delay: 550ms; }
+  .person:nth-child(2) { animation-delay: 900ms; }
+  .connector {
+    transform-origin: top;
+    animation: revealLine 600ms ease-out 1200ms both;
+  }
+  .teamStatus { animation-delay: 1550ms; }
+  .portraitMark { animation-delay: 450ms; }
+  .floatCard { animation-delay: 950ms; }
+  .progressCard { animation-delay: 1350ms; }
+  .progressTrack i { animation: fillProgress 900ms ease-out 1700ms both; }
+  .portraitDetails { animation: gentleFloat 5s ease-in-out 3s infinite; }
+}
+@media (max-width: 760px) {
+  .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portrait { grid-column: 1 / -1; min-height: 290px; }
+  .photo { object-position: 73% 35%; }
+}
+@media (max-width: 480px) {
+  .panels { grid-template-columns: 1fr; }
+  .panel { min-height: 250px; }
+  .portrait { grid-column: auto; }
+  .intro h1 { font-size: clamp(2.45rem, 11vw, 3.2rem); }
+}

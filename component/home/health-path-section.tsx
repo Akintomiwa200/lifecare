@@ -105,14 +105,14 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                   cy="132"
                   r="116"
                   fill="none"
-                  stroke="#eef4f8"
+                  stroke="color-mix(in srgb, var(--theme-primary) 14%, var(--theme-surface))"
                   strokeWidth="1.2"
                 />
                 {/* Main sky-blue monitoring arc from lower-left around bottom to upper-right */}
                 <path
                   d="M 48 190 A 116 116 0 0 0 245 70"
                   fill="none"
-                  stroke="#cde5f3"
+                  stroke="color-mix(in srgb, var(--theme-primary) 37%, var(--theme-surface))"
                   strokeWidth="1.6"
                   strokeLinecap="round"
                 />
@@ -120,26 +120,26 @@ export function HealthPathSection({ className = "" }: { className?: string }) {
                 <path
                   d="M 182 243 A 116 116 0 0 0 245 70"
                   fill="none"
-                  stroke="#8ecae6"
+                  stroke="color-mix(in srgb, var(--theme-primary) 82%, var(--theme-surface))"
                   strokeWidth="2"
                   strokeLinecap="round"
                 />
                 {/* Small tick 1 (lower-left) */}
-                <line x1="78" y1="224" x2="72" y2="233" stroke="#9fc4d9" strokeWidth="1.3" strokeLinecap="round" />
+                <line x1="78" y1="224" x2="72" y2="233" stroke="color-mix(in srgb, var(--theme-primary) 80%, var(--theme-surface))" strokeWidth="1.3" strokeLinecap="round" />
                 {/* Small tick 2 (bottom) */}
-                <line x1="126" y1="246" x2="124" y2="256" stroke="#9fc4d9" strokeWidth="1.3" strokeLinecap="round" />
+                <line x1="126" y1="246" x2="124" y2="256" stroke="color-mix(in srgb, var(--theme-primary) 80%, var(--theme-surface))" strokeWidth="1.3" strokeLinecap="round" />
                 {/* Extra minor tick marks */}
-                <line x1="102" y1="237" x2="99" y2="243" stroke="#cde1ec" strokeWidth="1" strokeLinecap="round" />
-                <line x1="154" y1="248" x2="155" y2="254" stroke="#cde1ec" strokeWidth="1" strokeLinecap="round" />
+                <line x1="102" y1="237" x2="99" y2="243" stroke="color-mix(in srgb, var(--theme-primary) 41%, var(--theme-surface))" strokeWidth="1" strokeLinecap="round" />
+                <line x1="154" y1="248" x2="155" y2="254" stroke="color-mix(in srgb, var(--theme-primary) 41%, var(--theme-surface))" strokeWidth="1" strokeLinecap="round" />
                 {/* Numeric arc labels */}
-                <text x="64" y="246" fill="#9cc0d4" fontSize="11" fontFamily="inherit" textAnchor="middle">
+                <text x="64" y="246" fill="color-mix(in srgb, var(--theme-primary) 84%, var(--theme-surface))" fontSize="11" fontFamily="inherit" textAnchor="middle">
                   1
                 </text>
-                <text x="122" y="270" fill="#9cc0d4" fontSize="11" fontFamily="inherit" textAnchor="middle">
+                <text x="122" y="270" fill="color-mix(in srgb, var(--theme-primary) 84%, var(--theme-surface))" fontSize="11" fontFamily="inherit" textAnchor="middle">
                   2
                 </text>
                 {/* Small connector dot where monitoring pill attaches */}
-                <circle cx="212" cy="228" r="3" fill="#7fc3e2" />
+                <circle cx="212" cy="228" r="3" fill="color-mix(in srgb, var(--theme-primary) 93%, var(--theme-surface))" />
               </svg>
 
               {/* Circular doctor portrait */}

@@ -8,7 +8,7 @@ import { Badge, Panel } from "../ui";
 import type { DomainId } from "@/lib/domain/domains";
 
 const domainColor: Record<string, string> = {
-  patient: "#0d9488",
+  patient: "var(--theme-primary)",
   clinical: "#2563eb",
   "it-core": "#7c3aed",
   commercial: "#d97706",

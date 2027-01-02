@@ -1,5 +1,23 @@
 import type { ReactNode } from "react";
+import { Activity, Building2, CalendarDays, CreditCard, Package, Users } from "lucide-react";
 
-export function StatCard({ label, value, detail, trend, icon, className = "" }: { label: string; value: ReactNode; detail?: ReactNode; trend?: ReactNode; icon?: ReactNode; className?: string }) {
-  return <article className={`rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${className}`}><div className="flex items-center justify-between gap-2"><span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</span>{icon}{trend != null && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{trend}</span>}</div><div className="mt-3 text-2xl font-bold tracking-tight text-slate-900">{value}</div>{detail != null && <div className="mt-1 text-[11px] text-slate-500">{detail}</div>}</article>;
+export function StatCard({ label, value, detail, trend, icon, className = "" }: {
+  label: string; value: ReactNode; detail?: ReactNode; trend?: ReactNode; icon?: ReactNode; className?: string;
+}) {
+  const Icon = /hospital|tenant/i.test(label) ? Building2
+    : /appointment|visit/i.test(label) ? CalendarDays
+    : /revenue|billing|payment|subscription/i.test(label) ? CreditCard
+    : /stock|inventory|order/i.test(label) ? Package
+    : /staff|user|patient|account/i.test(label) ? Users : Activity;
+  return (
+    <article className={`rounded-[20px] border border-theme-border-strong bg-theme-surface p-5 shadow-[0_8px_22px_-18px_rgba(30,60,90,0.25)] ${className}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-theme-surface-tint text-theme-body">{icon ?? <Icon size={19} />}</span>
+        {trend != null && <span className="rounded-full bg-theme-surface-soft px-2.5 py-1 text-[10px] font-semibold text-theme-body">{trend}</span>}
+      </div>
+      <div className="mt-3 text-xs font-medium text-theme-muted">{label}</div>
+      <div className="mt-1 text-3xl font-bold leading-none tracking-tight text-theme-ink">{value}</div>
+      {detail != null && <div className="mt-2 text-[11px] text-theme-muted">{detail}</div>}
+    </article>
+  );
 }

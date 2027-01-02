@@ -53,7 +53,7 @@ export function PlatformOverview({ initialOverview }: { initialOverview: Platfor
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#0c1b2a] px-6 py-6 text-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-theme-ink px-6 py-6 text-white shadow-sm">
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/20 px-3 py-1 text-[11px] font-bold text-violet-300">
             <ShieldAlert size={12} /> SUPER ADMIN · SOFTWARE OWNER
@@ -66,7 +66,7 @@ export function PlatformOverview({ initialOverview }: { initialOverview: Platfor
         <div className="flex flex-wrap gap-2">
           <Link
             href="/dashboard/hospitals"
-            className="rounded-xl bg-teal-500 px-4 py-2.5 text-xs font-bold text-[#082032] hover:bg-teal-400"
+            className="rounded-xl bg-teal-500 px-4 py-2.5 text-xs font-bold text-theme-ink hover:bg-teal-400"
           >
             + New Hospital Tenant
           </Link>

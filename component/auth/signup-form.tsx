@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Building2, Clock, Mail, Phone, Users } from "lucide-react";
-import { PLANS } from "@/lib/domain/plans";
+import { PLANS, normalizePlan } from "@/lib/domain/plans";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, SELF_SIGNUP_ROLES } from "@/lib/auth/roles";
 import {
   AuthLogoMark,
@@ -24,11 +24,13 @@ export function SignupForm({
   initialMode,
   initialCode,
   initialEmail = "",
+  initialPlan,
   googleNoAccount = false,
 }: {
   initialMode: "hospital" | "staff";
   initialCode?: string;
   initialEmail?: string;
+  initialPlan?: string;
   googleNoAccount?: boolean;
 }) {
   const router = useRouter();
@@ -53,7 +55,7 @@ export function SignupForm({
   const [address, setAddress] = useState("");
   const [country, setCountry] = useState("Nigeria");
   const [hospitalPhone, setHospitalPhone] = useState("");
-  const [plan, setPlan] = useState("PROFESSIONAL");
+  const [plan, setPlan] = useState(() => (initialPlan ? normalizePlan(initialPlan) : "PROFESSIONAL"));
   const [adminName, setAdminName] = useState("");
   const [adminEmail, setAdminEmail] = useState(initialEmail);
   const [adminPhone, setAdminPhone] = useState("");

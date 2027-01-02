@@ -11,7 +11,7 @@ export type RevenueCategory = { category: string; amountCents: number };
 export function ThroughputChartView({
   data,
   title = "7-Day Throughput & Revenue",
-  subtitle = "Visit volume (teal) against billed revenue (blue)",
+  subtitle = "Visit volume against billed revenue",
   height = 190,
   className = "",
 }: { data: ThroughputPoint[]; title?: string; subtitle?: string; height?: number; className?: string }) {
@@ -43,7 +43,7 @@ export function OccupancyPanel(props: Omit<Parameters<typeof OccupancyView>[0], 
 
 export function RevenueMixView({ data, title = "Revenue Mix", subtitle = "Billed value by service category", className = "" }: { data: RevenueCategory[]; title?: string; subtitle?: string; className?: string }) {
   const total = data.reduce((sum, category) => sum + category.amountCents, 0) || 1;
-  const colors = ["#0d9488", "#2563eb", "#d97706", "#7c3aed", "#e11d48", "#64748b"];
+  const colors = ["var(--theme-primary)", "#2563eb", "#d97706", "#7c3aed", "#e11d48", "#64748b"];
   return <Panel title={title} subtitle={subtitle} className={className}>{data.length ? <><div className="mb-4 flex h-3 overflow-hidden rounded-full bg-slate-100">{data.map((cat, i) => <div key={cat.category} style={{ width: `${(cat.amountCents / total) * 100}%`, backgroundColor: colors[i % colors.length] }} title={`${cat.category}: ${formatCompactMoney(cat.amountCents)}`} />)}</div><div className="space-y-2">{data.map((cat, i) => <div key={cat.category} className="flex items-center justify-between text-xs"><span className="flex items-center gap-2 text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: colors[i % colors.length] }} />{cat.category}</span><span className="font-mono font-medium text-slate-800">{formatCompactMoney(cat.amountCents)}</span></div>)}</div></> : <ChartEmpty />}</Panel>;
 }
 

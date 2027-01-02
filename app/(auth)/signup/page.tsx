@@ -21,6 +21,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
       initialMode={initialMode}
       initialCode={initialCode}
       initialEmail={initialEmail}
+      initialPlan={typeof sp.plan === "string" ? sp.plan : undefined}
       googleNoAccount={googleNoAccount}
     />
   );

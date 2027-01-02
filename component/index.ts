@@ -9,6 +9,7 @@ export { ActionForms } from "./dashboard/action-forms";
 export { AppShell } from "./shared/app-shell";
 export { ThemeContext, ThemeProvider, useTheme, type ThemeContextValue } from "./shared/theme-provider";
 export { ThemeSwitcher } from "./shared/theme-switcher";
+export { ThemeSettingsPanel } from "./shared/theme-panel";
 export { DashboardShell } from "./dashboard/dashboard-shell";
 export { ExecutiveDashboard } from "./dashboard/executive-dashboard";
 export { ModuleWorkspace } from "./modules/module-workspace";

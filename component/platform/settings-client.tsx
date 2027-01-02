@@ -7,6 +7,7 @@ import type { Organization } from "@/lib/domain/types";
 import { PLANS } from "@/lib/domain/plans";
 import { Panel, Badge } from "../ui";
 import { useLifecare } from "../shared/live-provider";
+import { ThemeSettingsPanel } from "../shared/theme-panel";
 import { authInputClass, PrimarySubmit } from "../auth/auth-shared";
 
 export function SettingsClient({
@@ -86,31 +87,36 @@ export function SettingsClient({
 
   if (!organization) {
     return (
-      <Panel title="Select a Hospital Workspace" subtitle="Hospital settings are scoped per tenant">
-        <p className="mb-3 text-xs text-slate-600">Use the <strong>Hospital workspace</strong> switcher in the top bar to open a hospital, then return to Hospital Settings.</p>
-        <button
-          type="button"
-          onClick={() => {
-            void fetch("/api/tenant/settings", { cache: "no-store" })
-              .then((r) => r.json())
-              .then(async (data: { tenants?: { organization: { id: string; name: string } }[] }) => {
-                const first = data.tenants?.[0];
-                if (first) {
-                  await switchTenant(first.organization.id);
-                  router.refresh();
-                }
-              });
-          }}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
-        >
-          Open first available hospital
-        </button>
-      </Panel>
+      <div className="space-y-6">
+        <ThemeSettingsPanel />
+        <Panel title="Select a Hospital Workspace" subtitle="Hospital settings are scoped per tenant">
+          <p className="mb-3 text-xs text-slate-600">Use the <strong>Hospital workspace</strong> switcher in the top bar to open a hospital, then return to Hospital Settings.</p>
+          <button
+            type="button"
+            onClick={() => {
+              void fetch("/api/tenant/settings", { cache: "no-store" })
+                .then((r) => r.json())
+                .then(async (data: { tenants?: { organization: { id: string; name: string } }[] }) => {
+                  const first = data.tenants?.[0];
+                  if (first) {
+                    await switchTenant(first.organization.id);
+                    router.refresh();
+                  }
+                });
+            }}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
+          >
+            Open first available hospital
+          </button>
+        </Panel>
+      </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <div className="space-y-6">
+      <ThemeSettingsPanel />
+      <form onSubmit={onSubmit} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4">
         <div>
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -214,6 +220,7 @@ export function SettingsClient({
           )}
         </div>
       </div>
-    </form>
+      </form>
+    </div>
   );
 }
