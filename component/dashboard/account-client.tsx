@@ -56,7 +56,7 @@ export function AccountClient() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Panel title="My Profile" subtitle="Live session details" className="lg:col-span-2">
+        <Panel id="profile" title="My Profile" subtitle="Live session details" className="scroll-mt-20 lg:col-span-2">
           <div className="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2">
             <div className="rounded-lg bg-slate-50 p-3">
               <div className="text-[10px] uppercase font-semibold text-slate-500">Full name</div>
@@ -100,7 +100,7 @@ export function AccountClient() {
           </div>
         </Panel>
 
-        <Panel title="Change Password" subtitle="Other active sessions will be signed out">
+        <Panel id="settings" title="Change Password" subtitle="Other active sessions will be signed out" className="scroll-mt-20">
           <form onSubmit={(e) => void changePassword(e)} className="space-y-3">
             <label className="block text-xs font-semibold text-slate-700">
               Current password

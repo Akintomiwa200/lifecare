@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { CheckCircle2, Mail } from "lucide-react";
 import {
   AuthLogoMark,
+  AUTH_PILL_CTA_CLASSES,
   CodeInput,
   DeliveryReportPanel,
   ErrorBanner,
@@ -220,7 +221,7 @@ export function ForgotPasswordForm() {
               router.push("/login");
               router.refresh();
             }}
-            className="auth-pill-cta cursor-pointer rounded-full px-7 py-2.5 text-sm font-semibold text-white transition"
+            className={`${AUTH_PILL_CTA_CLASSES} cursor-pointer rounded-full px-7 py-2.5 text-sm font-semibold text-white transition`}
           >
             Sign In with New Password
           </button>

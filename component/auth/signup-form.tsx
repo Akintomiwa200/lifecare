@@ -8,6 +8,7 @@ import { PLANS, normalizePlan } from "@/lib/domain/plans";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS, SELF_SIGNUP_ROLES } from "@/lib/auth/roles";
 import {
   AuthLogoMark,
+  AUTH_PILL_CTA_CLASSES,
   authInputClass,
   CodeInput,
   DeliveryReportPanel,
@@ -569,7 +570,7 @@ export function SignupForm({
           </p>
           <Link
             href="/login"
-            className="auth-pill-cta inline-flex rounded-full px-7 py-2.5 text-sm font-semibold text-white transition"
+            className={`${AUTH_PILL_CTA_CLASSES} inline-flex rounded-full px-7 py-2.5 text-sm font-semibold text-white transition`}
           >
             Go to Sign In
           </Link>

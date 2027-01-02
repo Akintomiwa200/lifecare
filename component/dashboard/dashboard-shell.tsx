@@ -12,6 +12,7 @@ import {
   BedDouble,
   Building2,
   CalendarCheck,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -26,6 +27,7 @@ import {
   KeyRound,
   Landmark,
   LayoutDashboard,
+  LifeBuoy,
   ListChecks,
   LogOut,
   Microscope,
@@ -42,6 +44,7 @@ import {
   Stethoscope,
   Tags,
   UserCog,
+  UserRound,
   Users,
   Warehouse,
   X,
@@ -54,8 +57,8 @@ import { useLifecare } from "../shared/live-provider";
 import { WorkspaceSearch } from "./workspace-search";
 import { WorkspaceActivity } from "./workspace-activity";
 import { WorkspaceMessages } from "./workspace-messages";
+import { DoctorSidebarNav } from "./doctor-sidebar-nav";
 import { SidebarAvatar, SidebarProfile, SidebarRail } from "./sidebar-rail";
-import sidebarStyles from "./sidebar.module.css";
 
 const ICONS: Record<string, ReactNode> = {
   Activity: <Activity size={16} />,
@@ -194,7 +197,7 @@ export function DashboardShell({
       {/* Sidebar */}
       {mobileNav && <button type="button" className="fixed inset-0 z-30 bg-black/25 lg:hidden" onClick={() => setMobileNav(false)} aria-label="Close navigation overlay" />}
       <aside
-        className={`${sidebarStyles.sidebar} fixed inset-y-0 left-0 z-40 w-[min(320px,100vw)] text-theme-body transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${railOnly ? "lg:w-[60px]" : "lg:w-[280px]"} ${mobileNav ? "translate-x-0" : "-translate-x-full"}`}
+        className={`flex flex-none border-r border-theme-border-strong bg-[linear-gradient(155deg,var(--theme-surface-tint),var(--theme-surface-muted)_55%,var(--theme-surface))] fixed inset-y-0 left-0 z-40 w-[min(320px,100vw)] text-theme-body transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-2 [&_a:focus-visible]:outline-theme-primary-hover [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-theme-primary-hover ${railOnly ? "lg:w-[60px]" : "lg:w-[280px]"} ${mobileNav ? "translate-x-0" : "-translate-x-full"}`}
       >
         {railOnly && <SidebarRail
           name={viewer.name}
@@ -207,7 +210,7 @@ export function DashboardShell({
             window.requestAnimationFrame(() => document.getElementById("sidebar-modules")?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
           }}
         />}
-        <div className={`${sidebarStyles.panel} ${railOnly ? sidebarStyles.panelCollapsed : ""}`}>
+        <div className={`flex min-w-0 flex-1 flex-col ${railOnly ? "min-[1024px]:hidden" : ""}`}>
         <div className="flex items-center justify-between border-b border-theme-border-strong px-5 py-4">
           <Link
             href="/dashboard"
@@ -221,9 +224,9 @@ export function DashboardShell({
               <span className="block text-base font-bold leading-tight tracking-tight text-theme-ink">
                 lifecare
               </span>
-              <span className="block text-[10px] uppercase tracking-[0.18em] text-teal-700">
+              {viewer.role !== "DOCTOR" && <span className="block text-[10px] uppercase tracking-[0.18em] text-teal-700">
                 Hospital workspace
-              </span>
+              </span>}
             </span>
           </Link>
           <button
@@ -246,7 +249,15 @@ export function DashboardShell({
         </div>
 
         {/* Active context card */}
-        <div className="border-b border-theme-border-strong px-5 py-3">
+        {viewer.role === "DOCTOR" ? (
+          <div className="flex items-center gap-3 border-b border-theme-border-strong px-5 py-4">
+            <SidebarAvatar name={viewer.name} userId={viewer.userId} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-theme-ink">{viewer.name}</p>
+              <p className="mt-0.5 truncate text-[11px] text-theme-muted" title={contextName}>{contextName}</p>
+            </div>
+          </div>
+        ) : <div className="border-b border-theme-border-strong px-5 py-3">
           <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.16em] text-theme-muted">
             <span>{viewer.isSuperAdmin && !viewer.activeOrgId ? "Platform Scope" : "Hospital Tenant"}</span>
             {viewer.isSuperAdmin && (
@@ -281,9 +292,13 @@ export function DashboardShell({
               )}
             </div>
           )}
-        </div>
+        </div>}
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4">
+        {viewer.role === "DOCTOR" ? <DoctorSidebarNav
+          modules={domainGroups.flatMap((group) => group.modules)}
+          pathname={pathname}
+          onNavigate={() => setMobileNav(false)}
+        /> : <nav className="flex-1 overflow-y-auto px-3 py-4">
           {sections.map((section) => (
             <div key={section.id} className="mb-4">
               <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-theme-muted">
@@ -367,7 +382,7 @@ export function DashboardShell({
               </div>
             );
           })}
-        </nav>
+        </nav>}
 
         <SidebarProfile name={viewer.name} email={viewer.email} userId={viewer.userId} />
         </div>
@@ -403,41 +418,35 @@ export function DashboardShell({
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 top-[calc(100%+8px)] w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-                  <div className="border-b border-slate-100 px-3 py-2.5">
-                    <div className="text-xs font-bold text-slate-900">{viewer.name}</div>
-                    <div className="truncate text-[11px] text-slate-500">{viewer.email}</div>
-                    <div className="mt-1 text-[10px] font-semibold text-teal-700">{viewer.roleLabel}</div>
-                    {viewer.department && (
-                      <div className="text-[10px] text-slate-400">Dept: {viewer.department}</div>
-                    )}
+                <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-56 rounded-2xl border border-white/10 bg-[#33343b] p-3 text-white shadow-[0_16px_35px_-12px_rgba(15,23,42,0.45)]">
+                  <div className="px-1 pb-3">
+                    <div className="truncate text-[13px] font-semibold">{viewer.name}</div>
+                    <div className="mt-1 truncate text-[11px] text-white/60">{viewer.email}</div>
                   </div>
-                  <div className="py-1">
-                    <Link
-                      href="/dashboard/account"
-                      onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                    >
-                      <KeyRound size={14} /> Account & Password
+                  <div className="grid gap-1">
+                    <Link href="/dashboard/account#profile" onClick={() => setUserMenuOpen(false)} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-xs font-medium text-white/90 hover:bg-white/10 focus-visible:bg-white/10">
+                      <span className="grid h-6 w-6 place-items-center rounded-md bg-[#7065aa] text-white"><UserRound size={14} /></span>
+                      Profile
+                    </Link>
+                    <Link href="/dashboard/account#settings" onClick={() => setUserMenuOpen(false)} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-xs font-medium text-white/90 hover:bg-white/10 focus-visible:bg-white/10">
+                      <span className="grid h-6 w-6 place-items-center rounded-md bg-[#557f9d] text-white"><Settings2 size={14} /></span>
+                      Settings
+                    </Link>
+                    <Link href="/contact" onClick={() => setUserMenuOpen(false)} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-xs font-medium text-white/90 hover:bg-white/10 focus-visible:bg-white/10">
+                      <span className="grid h-6 w-6 place-items-center rounded-md bg-[#4d887d] text-white"><LifeBuoy size={14} /></span>
+                      Help & Support
                     </Link>
                     {(viewer.permissions.includes("roles:view") || viewer.role === "HOSPITAL_ADMIN" || viewer.isSuperAdmin) && (
-                      <Link
-                        href="/dashboard/roles"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-700 hover:bg-slate-50"
-                      >
-                        <ShieldCheck size={14} /> Roles & Permissions Matrix
+                      <Link href="/dashboard/roles" onClick={() => setUserMenuOpen(false)} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-xs font-medium text-white/90 hover:bg-white/10 focus-visible:bg-white/10">
+                        <span className="grid h-6 w-6 place-items-center rounded-md bg-[#a45b9b] text-white"><ShieldCheck size={14} /></span>
+                        Roles & Permissions
+                        {pathname === "/dashboard/roles" && <Check size={15} className="ml-auto text-white/80" />}
                       </Link>
                     )}
                   </div>
-                  <div className="border-t border-slate-100 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => void handleLogout()}
-                      disabled={signingOut}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
-                    >
-                      <LogOut size={14} /> {signingOut ? "Signing out…" : "Sign out"}
+                  <div className="mt-3 border-t border-white/10 pt-2">
+                    <button type="button" onClick={() => void handleLogout()} disabled={signingOut} className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2 text-left text-xs font-medium text-white/70 hover:bg-white/10 hover:text-white focus-visible:bg-white/10">
+                      <LogOut size={16} /> {signingOut ? "Logging out…" : "Log Out"}
                     </button>
                   </div>
                 </div>

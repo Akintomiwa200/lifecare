@@ -265,6 +265,9 @@ export function useCountdown(initial = 0) {
   return { seconds, setSeconds };
 }
 
+export const AUTH_PILL_CTA_CLASSES =
+  "bg-[linear-gradient(160deg,color-mix(in_srgb,var(--theme-primary)_55%,var(--theme-ink)),color-mix(in_srgb,var(--theme-primary)_35%,var(--theme-ink)))] shadow-[inset_0_1px_1px_rgba(255,255,255,0.42),inset_0_-2px_6px_color-mix(in_srgb,var(--theme-ink)_25%,transparent),0_12px_26px_-10px_color-mix(in_srgb,var(--theme-primary)_55%,transparent)] enabled:hover:bg-[linear-gradient(160deg,color-mix(in_srgb,var(--theme-primary)_65%,var(--theme-ink)),color-mix(in_srgb,var(--theme-primary-hover)_45%,var(--theme-ink)))] enabled:hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),inset_0_-2px_6px_color-mix(in_srgb,var(--theme-ink)_22%,transparent),0_14px_30px_-10px_color-mix(in_srgb,var(--theme-primary)_65%,transparent)] enabled:active:translate-y-[0.5px]";
+
 export function PrimarySubmit({
   loading,
   children,
@@ -283,7 +286,7 @@ export function PrimarySubmit({
       type={type}
       onClick={onClick}
       disabled={disabled || loading}
-      className="auth-pill-cta w-full cursor-pointer rounded-full px-5 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none"
+      className={`${AUTH_PILL_CTA_CLASSES} w-full cursor-pointer rounded-full px-5 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none`}
     >
       {loading ? "Please wait…" : children}
     </button>
